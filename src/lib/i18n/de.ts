@@ -1193,6 +1193,11 @@ export default {
     approvedTitle:
       "Monat freigegeben; ändern erst nach Zurücknahme der Freigabe",
     approved: "freigegeben",
+    duplicate: "doppelt?",
+    duplicateTitle:
+      "Mehrere Einträge desselben Mitarbeiters für dieses Projekt an diesem Tag",
+    duplicateWarning:
+      "Für dieses Projekt ist an diesem Tag bereits ein Zeiteintrag erfasst. Speichern legt einen weiteren an.",
     descriptionPlaceholder: "Workshop Vorbereitung",
   },
   invoiceDetail: {

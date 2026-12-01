@@ -1169,6 +1169,11 @@ export default {
     approvedTitle:
       "Month approved; change only after the approval is withdrawn",
     approved: "approved",
+    duplicate: "duplicate?",
+    duplicateTitle:
+      "Several entries by the same person for this project on this day",
+    duplicateWarning:
+      "This project already has a time entry on this day. Saving adds another one.",
     descriptionPlaceholder: "Workshop preparation",
   },
   invoiceDetail: {
