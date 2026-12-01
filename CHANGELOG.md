@@ -5,6 +5,11 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+- Invoices: an issued invoice can be sent by email from its page ("Per E-Mail senden"), with the PDF attached
+  (XRechnung: PDF and XML). In bookie Cloud the mail goes out through bookie in your company's name, replies and
+  a copy go to the company's email address. In local mode it goes through your own SMTP server, set up under
+  Einstellungen → E-Mail; the password is kept in the system keyring.
+
 ## [0.1.18] - 2026-11-25
 
 - Stundenzettel: entries are grouped by project, each with its hours and share of the sheet. In bookie Cloud a

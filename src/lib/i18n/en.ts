@@ -410,6 +410,26 @@ export default {
     linkCopied: "Download link copied!",
     language: "Invoice language",
     legalCountry: "Legal jurisdiction",
+    sendMail: "Send by email",
+    mailTitle: "Send invoice by email",
+    mailTo: "Recipient",
+    mailSubject: "Subject",
+    mailMessage: "Message",
+    mailSubjectDefault: "Invoice {number} from {company}",
+    mailTextDefault:
+      "Hello,\n\nplease find attached invoice {number} from {company}.\n\nKind regards\n{company}",
+    mailSend: "Send",
+    mailSending: "Sending…",
+    mailSent: "Invoice sent to {to}.",
+    mailFailed: "The email could not be sent",
+    mailLimit: "Daily limit for invoice emails reached, try again tomorrow.",
+    mailNotConfigured: "No SMTP server set up (Settings → Email).",
+    mailCloudNote:
+      "Sent through bookie on behalf of your company. Replies and a copy go to the company's email address.",
+    mailLocalNote:
+      "Sent through your SMTP server. A copy goes to the sender address.",
+    mailTrialNote:
+      "During the trial the standard text is sent, at most 5 emails a day.",
   },
   incomingInvoices: {
     title: "Incoming Invoices",
@@ -808,6 +828,25 @@ export default {
     keyDeleted: "API key deleted.",
     deleteKey: "Delete API key",
   },
+  smtpSettings: {
+    title: "Send invoices by email (SMTP)",
+    desc: "Invoices go out straight from bookie through your own mailbox. Your email provider has the access details.",
+    host: "SMTP server",
+    port: "Port",
+    security: "Encryption",
+    username: "Username",
+    password: "Password",
+    passwordKeep: "leave empty to keep",
+    passwordNote:
+      "Gmail, Outlook and others usually want an app password instead of your normal one.",
+    fromName: "Sender name",
+    fromEmail: "Sender address",
+    saved: "Email settings saved.",
+    test: "Save and send test email",
+    testSent: "Test email sent to {to}.",
+    testSubject: "bookie test email",
+    testText: "Sending email from bookie works.",
+  },
   teamPage: {
     teaser1:
       "Invite colleagues, employees and subcontractors by email, with rights per area",
@@ -1018,6 +1057,7 @@ export default {
     quotaExceeded: "This month's quota is used up, it starts over on the 1st.",
     tooManyRequests: "Too many requests, please wait a moment",
     aiFailed: "The assistant did not answer just now, please try again",
+    mailFailed: "The email could not be sent, please try again later",
   },
   undo: {
     undo: "Undo",

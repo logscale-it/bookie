@@ -21,7 +21,9 @@
 		// in cloud mode the backup page holds only the export (server /api/export needs invoices:view).
 		...(cloud() ? (can('invoices') ? [{ get label() { return t('settingsHub.cloudExport'); }, href: '/einstellungen/backup' }] : []) : [
 			{ get label() { return t('settings.backup'); }, href: '/einstellungen/backup' },
-			{ get label() { return t('settings.s3Storage'); }, href: '/einstellungen/s3' }
+			{ get label() { return t('settings.s3Storage'); }, href: '/einstellungen/s3' },
+			// Invoice mails over the user's own SMTP server; in cloud mode bookie-server sends them.
+			{ get label() { return t('settings.email'); }, href: '/einstellungen/email' }
 		]),
 		{ get label() { return t('settings.ai'); }, href: '/einstellungen/ki' },
 		{ get label() { return t('settings.diagnose'); }, href: '/einstellungen/diagnose' },

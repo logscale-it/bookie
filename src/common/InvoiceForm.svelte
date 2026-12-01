@@ -2,6 +2,7 @@
 	import TextInput from './TextInput.svelte';
 	import DateInput from './DateInput.svelte';
 	import Select from './Select.svelte';
+	import Dialog from './Dialog.svelte';
 	import { listCompanies } from '$lib/db/companies';
 	import { listClients } from '$lib/db/customers';
 	import {
@@ -12,13 +13,15 @@
 	} from '$lib/db/settings';
 	import { uploadFile, uploadInvoicePdf, presignDownloadUrl } from '$lib/s3/client';
 	import type { Company, Customer, Invoice, VatTax } from '$lib/db/types';
-	import { cloud } from '$lib/cloud';
+	import { cloud, CloudError } from '$lib/cloud';
+	import { can, session } from '$lib/session.svelte';
+	import { sendInvoiceMail, smtpConfig } from '$lib/mail';
 	import { generateInvoiceHtml, type InvoicePdfData } from '$lib/pdf/invoice-pdf';
 	import { generateInvoiceNumber as formatInvoiceNumber } from '$lib/invoice-number';
 	import { writeBinaryFile } from '$lib/fs';
 	import { messageForUnknown } from '$lib/shared/errors';
 	import { save } from '@tauri-apps/plugin-dialog';
-	import { t, LOCALE_LABELS, type Locale } from '$lib/i18n';
+	import { t, tp, translations, translationsFor, LOCALE_LABELS, type Locale } from '$lib/i18n';
 	import { LEGAL_COUNTRIES, type LegalCountry } from '$lib/legal';
 	import { computeInvoiceTotals, lineTotal, toCents } from '$lib/shared/invoice-totals';
 	import { buildInvoiceXmlData } from '$lib/einvoice/build';
@@ -427,6 +430,75 @@
 		}
 	}
 
+	// --- Mail an issued invoice ($lib/mail: bookie-server in cloud mode, own SMTP server locally) ---
+	let mailOpen = $state(false);
+	let mailTo = $state('');
+	let mailSubject = $state('');
+	let mailText = $state('');
+	let mailSending = $state(false);
+	// Cloud trial: the server sends its own fixed text (bookie-server invoices.ts SEND_ROUTE).
+	const mailFixed = $derived(!!cloud() && !!session.company?.trialEndsAt);
+
+	function openMail() {
+		pdfError = '';
+		pdfSuccess = '';
+		if (!cloud() && !smtpConfig()) {
+			pdfError = t('invoiceForm.mailNotConfigured');
+			return;
+		}
+		const data = buildPdfData();
+		// In the invoice's language, like the PDF.
+		const tr = (translationsFor(data.language) ?? translations()).invoiceForm;
+		const fill = (s: string) => s.replaceAll('{number}', invoiceNumber).replaceAll('{company}', data.issuerName);
+		mailTo = getSelectedCustomer()?.email ?? '';
+		mailSubject = fill(tr.mailSubjectDefault);
+		mailText = fill(tr.mailTextDefault);
+		mailOpen = true;
+	}
+
+	async function sendMail() {
+		if (!snapshot) return;
+		const data = buildPdfData();
+		const missing = validatePdfData(data);
+		const eInvoice = prepareEInvoice(data);
+		mailOpen = false;
+		if (missing.length > 0) {
+			pdfError = `${t('invoiceForm.missingFields')}:\n• ${missing.join('\n• ')}`;
+			return;
+		}
+		if (eInvoice && hasErrors(eInvoice.issues)) {
+			pdfError = issueText(t('einvoice.errorsTitle'), eInvoice.issues.filter((i) => i.severity === 'error'));
+			return;
+		}
+		mailSending = true;
+		try {
+			const { createEInvoice } = await import('$lib/einvoice/export');
+			// Same files as the download: ZUGFeRD is the PDF itself, XRechnung an XML next to it.
+			const pdf =
+				eInvoice?.format === 'zugferd'
+					? (await createEInvoice(data, eInvoice.xml, 'zugferd')).bytes
+					: await (await import('$lib/pdf/invoice-pdf-writer')).createInvoicePdf(data);
+			const xml = eInvoice?.format === 'xrechnung' ? (await createEInvoice(data, eInvoice.xml, 'xrechnung')).bytes : undefined;
+			const to = mailTo.trim();
+			await sendInvoiceMail(snapshot.id, {
+				to,
+				subject: mailSubject,
+				text: mailText,
+				fileName: `Rechnung-${invoiceNumber.replace(/[^a-zA-Z0-9\-_]/g, '-')}`,
+				pdf,
+				xml
+			});
+			pdfSuccess = tp('invoiceForm.mailSent', { to });
+		} catch (err) {
+			pdfError =
+				err instanceof CloudError && err.code === 'too_many_requests'
+					? t('invoiceForm.mailLimit')
+					: `${t('invoiceForm.mailFailed')}: ${messageForUnknown(err)}`;
+		} finally {
+			mailSending = false;
+		}
+	}
+
 	async function handleSave() {
 		if (!customerId || !invoiceNumber.trim()) return;
 		if (!company) return;
@@ -758,6 +830,11 @@
 						{t('invoiceForm.downloadXml')}
 					</button>
 				{/if}
+				{#if snapshot && can('invoices', 'edit')}
+					<button type="button" onclick={openMail} disabled={mailSending} class="btn-secondary">
+						{mailSending ? t('invoiceForm.mailSending') : t('invoiceForm.sendMail')}
+					</button>
+				{/if}
 				{#if s3Key}
 					<button
 						type="button"
@@ -782,6 +859,38 @@
 				{/if}
 			</div>
 		</div>
+
+		<Dialog bind:open={mailOpen} title={t('invoiceForm.mailTitle')}>
+			<form
+				id="invoice-mail-form"
+				class="space-y-3"
+				onsubmit={(e) => {
+					e.preventDefault();
+					sendMail();
+				}}
+			>
+				<label class="block space-y-1">
+					<span class="label">{t('invoiceForm.mailTo')}</span>
+					<input type="email" required bind:value={mailTo} class="input-base input-valid" />
+				</label>
+				<label class="block space-y-1">
+					<span class="label">{t('invoiceForm.mailSubject')}</span>
+					<input type="text" required maxlength="200" bind:value={mailSubject} disabled={mailFixed} class="input-base input-valid" />
+				</label>
+				<label class="block space-y-1">
+					<span class="label">{t('invoiceForm.mailMessage')}</span>
+					<textarea rows="7" required maxlength="5000" bind:value={mailText} disabled={mailFixed} class="input-base input-valid"></textarea>
+				</label>
+				<p class="text-xs text-zinc-500 dark:text-zinc-400">
+					{cloud() ? t('invoiceForm.mailCloudNote') : t('invoiceForm.mailLocalNote')}
+					{#if mailFixed}{t('invoiceForm.mailTrialNote')}{/if}
+				</p>
+			</form>
+			{#snippet footer()}
+				<button type="button" class="btn-secondary" onclick={() => (mailOpen = false)}>{t('common.cancel')}</button>
+				<button type="submit" form="invoice-mail-form" class="btn-primary">{t('invoiceForm.mailSend')}</button>
+			{/snippet}
+		</Dialog>
 
 		<!-- PDF Preview -->
 		{#if showPreview}
