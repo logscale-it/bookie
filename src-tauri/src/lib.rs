@@ -8,6 +8,7 @@ use std::{
 mod ai;
 mod gobd;
 pub mod s3;
+mod smtp;
 
 use log::{error, info, warn};
 use s3::S3Client;
@@ -2738,6 +2739,44 @@ fn set_ai_key(key: Option<String>) -> Result<(), BookieError> {
     Ok(())
 }
 
+// --- Invoice mail over the user's SMTP server (password in the OS keyring, never returned to JS) ---
+
+const KEYRING_SMTP_USER: &str = "smtp_password";
+
+/// Stores the SMTP password, or deletes it with `None`/empty.
+#[tauri::command(async)]
+fn set_smtp_password(password: Option<String>) -> Result<(), BookieError> {
+    let entry = keyring_core::Entry::new(KEYRING_SERVICE, KEYRING_SMTP_USER)?;
+    match password.as_deref() {
+        Some(p) if !p.is_empty() => entry.set_password(p)?,
+        _ => match entry.delete_credential() {
+            Ok(()) | Err(keyring_core::error::Error::NoEntry) => {}
+            Err(e) => return Err(e.into()),
+        },
+    }
+    Ok(())
+}
+
+/// Sends one mail with the saved password. Logs the server only: recipient,
+/// subject and text are customer data.
+#[tauri::command]
+async fn smtp_send(mail: smtp::SmtpMail) -> Result<(), BookieError> {
+    run_blocking(move || {
+        let password =
+            match keyring_core::Entry::new(KEYRING_SERVICE, KEYRING_SMTP_USER)?.get_password() {
+                Ok(p) => Some(p),
+                Err(keyring_core::error::Error::NoEntry) => None,
+                Err(e) => return Err(e.into()),
+            };
+        info!("SMTP send: host={} port={}", mail.host, mail.port);
+        smtp::send(&mail, password).map_err(|message| {
+            warn!("SMTP send failed: {message}");
+            BookieError::Unknown { message }
+        })
+    })
+    .await
+}
+
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct AiExtractArgs {
@@ -4088,6 +4127,8 @@ pub fn run() {
             has_ai_key,
             ai_extract_invoice,
             ai_complete,
+            set_smtp_password,
+            smtp_send,
             append_frontend_log,
             read_log_tail,
             schema_version_check,

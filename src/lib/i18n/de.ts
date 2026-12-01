@@ -413,6 +413,27 @@ export default {
     linkCopied: "Download-Link kopiert!",
     language: "Rechnungssprache",
     legalCountry: "Rechtsgebiet",
+    sendMail: "Per E-Mail senden",
+    mailTitle: "Rechnung per E-Mail senden",
+    mailTo: "Empfänger",
+    mailSubject: "Betreff",
+    mailMessage: "Nachricht",
+    mailSubjectDefault: "Rechnung {number} von {company}",
+    mailTextDefault:
+      "Guten Tag,\n\nim Anhang finden Sie die Rechnung {number} von {company}.\n\nMit freundlichen Grüßen\n{company}",
+    mailSend: "Senden",
+    mailSending: "Sendet…",
+    mailSent: "Rechnung an {to} gesendet.",
+    mailFailed: "E-Mail konnte nicht gesendet werden",
+    mailLimit: "Tageslimit für Rechnungs-E-Mails erreicht, morgen geht es weiter.",
+    mailNotConfigured:
+      "Kein SMTP-Server eingerichtet (Einstellungen → E-Mail).",
+    mailCloudNote:
+      "Versand über bookie im Namen deines Unternehmens. Antworten und eine Kopie gehen an die E-Mail-Adresse des Unternehmens.",
+    mailLocalNote:
+      "Versand über deinen SMTP-Server. Eine Kopie geht an die Absenderadresse.",
+    mailTrialNote:
+      "Im Testzeitraum wird der Standardtext gesendet, höchstens 5 E-Mails pro Tag.",
   },
   incomingInvoices: {
     title: "Eingehende Rechnungen",
@@ -818,6 +839,25 @@ export default {
     keyDeleted: "API-Key gelöscht.",
     deleteKey: "API-Key löschen",
   },
+  smtpSettings: {
+    title: "Rechnungen per E-Mail senden (SMTP)",
+    desc: "Rechnungen gehen direkt aus bookie über dein eigenes Postfach raus. Die Zugangsdaten nennt dir dein E-Mail-Anbieter.",
+    host: "SMTP-Server",
+    port: "Port",
+    security: "Verschlüsselung",
+    username: "Benutzername",
+    password: "Passwort",
+    passwordKeep: "leer lassen zum Behalten",
+    passwordNote:
+      "Gmail, Outlook und andere verlangen meist ein App-Passwort statt des normalen Passworts.",
+    fromName: "Absendername",
+    fromEmail: "Absenderadresse",
+    saved: "E-Mail-Einstellungen gespeichert.",
+    test: "Speichern und Testmail senden",
+    testSent: "Testmail an {to} gesendet.",
+    testSubject: "bookie Testmail",
+    testText: "Der E-Mail-Versand aus bookie funktioniert.",
+  },
   teamPage: {
     teaser1:
       "Kolleginnen, Mitarbeiter und Subunternehmer per E-Mail einladen, mit Rechten je Bereich",
@@ -1037,6 +1077,7 @@ export default {
     quotaExceeded: "Kontingent für diesen Monat aufgebraucht, neues Kontingent am 1.",
     tooManyRequests: "Zu viele Anfragen, bitte kurz warten",
     aiFailed: "Der Assistent hat gerade nicht geantwortet, bitte noch einmal versuchen",
+    mailFailed: "E-Mail konnte nicht gesendet werden, bitte später erneut versuchen",
   },
   undo: {
     undo: "Rückgängig",

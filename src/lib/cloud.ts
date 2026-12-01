@@ -97,7 +97,9 @@ export class CloudError extends Error {
               ? t("cloudErrors.tooManyRequests")
               : code === "ai_failed"
                 ? t("cloudErrors.aiFailed")
-                : `Server: ${status} ${code}`,
+                : code === "mail_failed"
+                  ? t("cloudErrors.mailFailed")
+                  : `Server: ${status} ${code}`,
   ) {
     super(message);
   }
