@@ -65,7 +65,7 @@ url = "2"
 # of a JSON number array). Already in the tree via `url`.
 percent-encoding = "2"
 # Base64 for receipt bytes in AI extraction requests (src/ai.rs). Already in the tree.
-base64 = "0.22"
+base64 = "0.23"
 # Invoice mail over the user's own SMTP server in local mode (src/smtp.rs).
 # Blocking transport only; `rustls-tls` reuses the rustls + ring + webpki-roots
 # stack ureq already links, so no second TLS library and no native-tls.
