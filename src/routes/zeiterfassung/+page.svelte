@@ -105,6 +105,24 @@
 		return diffMinutes / 60;
 	});
 
+	// Same member, project and day booked more than once is usually an accident: warn, never block.
+	// ponytail: checks the loaded page only, so a pair split across a page boundary goes unflagged; count in SQL/server if that matters.
+	const dupKey = (e: { user_id?: number | null; project_id: number | null; entry_date: string }) => `${e.user_id ?? 0}|${e.project_id}|${e.entry_date}`;
+	const duplicateIds = $derived.by(() => {
+		const withProject = visibleRows.filter((row) => row.project_id != null);
+		const count = new Map<string, number>();
+		for (const row of withProject) count.set(dupKey(row), (count.get(dupKey(row)) ?? 0) + 1);
+		return new Set(withProject.filter((row) => count.get(dupKey(row))! > 1).map((row) => row.id));
+	});
+	// The entry in the dialog would become such a duplicate (an edited entry keeps its author).
+	const formDuplicate = $derived.by(() => {
+		if (!projectId || !entryDate) return false;
+		const editing = rows.find((row) => row.id === editingTimeEntryId);
+		const user_id = editing ? editing.user_id : cloud() ? session.me?.user.id : null;
+		const key = dupKey({ user_id, project_id: Number(projectId), entry_date: entryDate });
+		return visibleRows.some((row) => row.id !== editingTimeEntryId && row.project_id != null && dupKey(row) === key);
+	});
+
 	const canSaveEntry = $derived.by(() => !saving && !!entryDate && !!startTime && !!endTime && durationHours > 0 && (!isSub() || !!projectId));
 	const dialogTitle = $derived.by(() => (editingTimeEntryId === null ? t('timeTracking.createEntry') : t('timeTracking.editEntry')));
 
@@ -494,6 +512,9 @@
 				<span class="inline-block animate-pop text-2xl font-semibold tabular-nums tracking-tight {durationHours > 0 ? 'text-accent-700 dark:text-accent-300' : 'text-zinc-400'}">{durationHours.toFixed(2).replace('.', ',')} h</span>
 			{/key}
 		</div>
+		{#if formDuplicate}
+			<p role="status" data-testid="time-entry-duplicate-warning" class="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-700 ring-1 ring-amber-600/20 dark:bg-amber-950/40 dark:text-amber-300 dark:ring-amber-400/20">{t('timeUi.duplicateWarning')}</p>
+		{/if}
 		{#if formError}
 			<p class="mt-2 text-sm text-red-600 dark:text-red-400">{formError}</p>
 		{/if}
@@ -547,6 +568,9 @@
 										<span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-zinc-100 text-[10px] font-semibold text-zinc-600 ring-1 ring-zinc-900/5 dark:bg-zinc-700 dark:text-zinc-200 dark:ring-white/10" title={name || t('timeUi.formerMember')}>{initials(name)}</span>
 									{/if}
 									<span class="truncate font-medium text-zinc-900 dark:text-zinc-100">{row.description || '—'}</span>
+									{#if duplicateIds.has(row.id)}
+										<span class="badge badge-amber shrink-0" title={t('timeUi.duplicateTitle')}>{t('timeUi.duplicate')}</span>
+									{/if}
 								</div>
 								<div class="truncate px-4 py-2">{row.customerName}</div>
 								<div class="truncate px-4 py-2 text-zinc-500 dark:text-zinc-400">{row.projectName}</div>
