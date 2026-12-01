@@ -90,6 +90,14 @@ export async function listIncomingInvoices(
   return { rows, totalCount };
 }
 
+/** Every row of the company (cloud: every row the member may see), for the inbox folder's duplicate check. */
+export async function listAllIncomingInvoices(
+  companyId: number,
+): Promise<IncomingInvoiceWithSupplier[]> {
+  if (cloud()) return remote.list();
+  return (await listIncomingInvoices(companyId, { limit: -1 })).rows; // SQLite: LIMIT -1 = no limit
+}
+
 export async function getIncomingInvoiceById(
   id: number,
 ): Promise<IncomingInvoice | undefined> {

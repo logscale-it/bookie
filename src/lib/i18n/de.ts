@@ -731,6 +731,36 @@ export default {
       "Schützt dein Konto zusätzlich mit einem Code aus einer Authenticator-App.",
     setupTotp: "2FA einrichten",
   },
+  apiTokens: {
+    title: "API-Token für KI-Agenten (MCP)",
+    pitch:
+      "Mit einem Token kann ein KI-Agent (z. B. Claude Code) über den bookie-MCP-Server Eingangsrechnungen samt Beleg erfassen und suchen sowie Unternehmen anlegen und ändern. Mehr nicht: kein Löschen, keine Ausgangsrechnungen, keine Einstellungen. Das Token handelt mit deinen Rechten in diesem Unternehmen. Eine Passwort- oder 2FA-Änderung widerruft alle Token.",
+    name: "Name des Tokens",
+    create: "Token erzeugen",
+    revoke: "Widerrufen",
+    created: "erstellt {date}",
+    lastUsed: "zuletzt genutzt {date}",
+    neverUsed: "noch nie genutzt",
+    shownOnce:
+      "Das Token wird nur jetzt angezeigt. Einrichtung im Terminal (benötigt Bun):",
+  },
+  inbox: {
+    title: "Eingangsordner",
+    hint:
+      "Lege Belege (PDF, Bild, E-Rechnung als XML) in diesen Ordner. Solange bookie geöffnet ist, werden sie alle paar Minuten eingelesen, als offene Rechnung zum Prüfen angelegt und in den Unterordner „verarbeitet“ verschoben. Bereits gebuchte Rechnungen landen in „doppelt“, nicht lesbare in „fehler“.",
+    choose: "Ordner wählen",
+    change: "Ordner ändern",
+    remove: "Ordner entfernen",
+    runNow: "Jetzt einlesen",
+    running: "Liest ein …",
+    booked: "{n} erfasst",
+    unread: "davon {n} ohne KI-Daten",
+    duplicates: "{n} doppelt",
+    failed: "{n} fehlgeschlagen",
+    waiting: "wartet auf den nächsten Durchlauf",
+    note: "Aus dem Eingangsordner – bitte prüfen",
+    notEInvoice: "XML ist keine E-Rechnung",
+  },
   bootDiagnostics: {
     title: "Bookie kann nicht starten",
     intro:

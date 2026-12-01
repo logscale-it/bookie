@@ -7,6 +7,7 @@
 	import { startAutoBackupScheduler } from '$lib/s3/auto-backup';
 	import { listCompanies } from '$lib/db/companies';
 	import { runDueRecurring } from '$lib/db/recurring';
+	import { haltInbox, startInbox } from '$lib/inbox.svelte';
 	import { t, tp, setLocale, getLocaleFormatting, type Locale } from '$lib/i18n';
 	import { getOrganizationSettings, getS3Settings } from '$lib/db/settings';
 	import { fly, fade } from 'svelte/transition';
@@ -145,6 +146,7 @@
 		} catch (e) {
 			log.warn('Failed to run recurring entries on boot', e);
 		}
+		startInbox(); // Eingangsordner: reads itself, never blocks the shell
 	});
 
 	async function retry(): Promise<void> {
@@ -152,6 +154,7 @@
 		await performBootCheck();
 		if (bootStatus && !hasBlockingFailure(bootStatus)) {
 			startAutoBackupScheduler();
+			startInbox();
 			try {
 				const orgSettings = await getOrganizationSettings();
 				if (orgSettings.default_locale) setLocale(orgSettings.default_locale as Locale);
@@ -306,11 +309,13 @@
 	let switchingTo = $state<string | null>(null);
 	async function switchCompany(companyId: number, name: string) {
 		switchingTo = name;
+		haltInbox(); // a running pass must not book into the next company
 		try {
 			await api('/session/company', 'POST', { companyId });
 			location.href = '/';
 		} catch (e) {
 			switchingTo = null;
+			haltInbox(false);
 			toasts.error(e instanceof Error ? e.message : String(e));
 		}
 	}

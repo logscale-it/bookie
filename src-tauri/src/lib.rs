@@ -1545,6 +1545,94 @@ fn get_app_data_dir(app: AppHandle) -> Result<String, BookieError> {
     Ok(dir.to_string_lossy().into_owned())
 }
 
+/// Receipt types the inbox folder picks up (the upload form's list).
+const INBOX_EXTENSIONS: [&str; 6] = ["pdf", "png", "jpg", "jpeg", "webp", "xml"];
+/// Where a consumed receipt may be filed, below the inbox folder.
+const INBOX_SUBDIRS: [&str; 3] = ["verarbeitet", "doppelt", "fehler"];
+/// A scanner or a copy may still be writing a file this fresh.
+const INBOX_SETTLE: Duration = Duration::from_secs(5);
+
+/// Receipts waiting in the inbox folder (Eingangsordner, `src/lib/inbox.svelte.ts`):
+/// regular, non-hidden files of a supported type directly in `dir`, oldest
+/// first. Subfolders are skipped (consumed files live there), symlinks are not
+/// followed, and files changed within `settle` wait for the next pass.
+pub fn inbox_files(dir: &Path, settle: Duration) -> std::io::Result<Vec<String>> {
+    let mut files = Vec::new();
+    for entry in fs::read_dir(dir)? {
+        let entry = entry?;
+        let meta = entry.metadata()?;
+        let Some(name) = entry.file_name().to_str().map(str::to_owned) else {
+            continue;
+        };
+        let supported = Path::new(&name)
+            .extension()
+            .and_then(|e| e.to_str())
+            .is_some_and(|e| INBOX_EXTENSIONS.contains(&e.to_ascii_lowercase().as_str()));
+        if !meta.is_file() || name.starts_with('.') || !supported {
+            continue;
+        }
+        let modified = meta.modified()?;
+        // An mtime in the future (clock skew) counts as settled, or the file would wait forever.
+        if modified.elapsed().is_ok_and(|age| age < settle) {
+            continue;
+        }
+        files.push((modified, name));
+    }
+    files.sort();
+    Ok(files.into_iter().map(|(_, name)| name).collect())
+}
+
+/// Files a consumed receipt into `dir/<sub>/` without overwriting: a name taken
+/// there gets a numeric suffix. `name` must be a plain file name and `sub` one
+/// of `INBOX_SUBDIRS`, so the move cannot leave the inbox folder.
+pub fn inbox_file_into(dir: &Path, name: &str, sub: &str) -> std::io::Result<PathBuf> {
+    let invalid = |m: &str| std::io::Error::new(std::io::ErrorKind::InvalidInput, m.to_string());
+    if !INBOX_SUBDIRS.contains(&sub) {
+        return Err(invalid("unknown inbox subfolder"));
+    }
+    let file = Path::new(name);
+    if file.file_name().and_then(|n| n.to_str()) != Some(name) {
+        return Err(invalid("not a plain file name"));
+    }
+    let target_dir = dir.join(sub);
+    fs::create_dir_all(&target_dir)?;
+    let stem = file.file_stem().and_then(|s| s.to_str()).unwrap_or(name);
+    let ext = file
+        .extension()
+        .and_then(|e| e.to_str())
+        .map(|e| format!(".{e}"))
+        .unwrap_or_default();
+    let mut target = target_dir.join(name);
+    let mut n = 1;
+    while target.exists() {
+        n += 1;
+        target = target_dir.join(format!("{stem}-{n}{ext}"));
+    }
+    fs::rename(dir.join(name), &target)?;
+    Ok(target)
+}
+
+fn inbox_error(e: std::io::Error) -> BookieError {
+    BookieError::IoError {
+        message: format!("Eingangsordner: {e}"),
+    }
+}
+
+#[tauri::command]
+async fn inbox_list(dir: String) -> Result<Vec<String>, BookieError> {
+    run_blocking(move || inbox_files(Path::new(&dir), INBOX_SETTLE).map_err(inbox_error)).await
+}
+
+#[tauri::command]
+async fn inbox_move(dir: String, name: String, sub: String) -> Result<(), BookieError> {
+    run_blocking(move || {
+        let target = inbox_file_into(Path::new(&dir), &name, &sub).map_err(inbox_error)?;
+        info!("Inbox: {name} -> {}", target.display());
+        Ok(())
+    })
+    .await
+}
+
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct S3Config {
@@ -4109,6 +4197,8 @@ pub fn run() {
             write_zip_file,
             read_binary_file,
             get_app_data_dir,
+            inbox_list,
+            inbox_move,
             s3_test_connection,
             s3_upload_file,
             s3_backup_db,

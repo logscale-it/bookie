@@ -723,6 +723,36 @@ export default {
       "Protects your account additionally with a code from an authenticator app.",
     setupTotp: "Set up 2FA",
   },
+  apiTokens: {
+    title: "API tokens for AI agents (MCP)",
+    pitch:
+      "With a token an AI agent (e.g. Claude Code) can record and search incoming invoices including the receipt and create and edit companies through the bookie MCP server. Nothing else: no deleting, no outgoing invoices, no settings. The token acts with your rights in this company. Changing your password or 2FA revokes all tokens.",
+    name: "Token name",
+    create: "Create token",
+    revoke: "Revoke",
+    created: "created {date}",
+    lastUsed: "last used {date}",
+    neverUsed: "never used",
+    shownOnce:
+      "The token is shown only now. Setup in the terminal (needs Bun):",
+  },
+  inbox: {
+    title: "Inbox folder",
+    hint:
+      "Drop receipts (PDF, image, e-invoice XML) into this folder. While bookie is open they are read every few minutes, booked as open invoices for review and moved to the subfolder “verarbeitet”. Invoices already booked go to “doppelt”, unreadable ones to “fehler”.",
+    choose: "Choose folder",
+    change: "Change folder",
+    remove: "Remove folder",
+    runNow: "Read now",
+    running: "Reading …",
+    booked: "{n} booked",
+    unread: "{n} of them without AI data",
+    duplicates: "{n} duplicates",
+    failed: "{n} failed",
+    waiting: "waiting for the next pass",
+    note: "From the inbox folder – please review",
+    notEInvoice: "XML is not an e-invoice",
+  },
   bootDiagnostics: {
     title: "Bookie cannot start",
     intro:

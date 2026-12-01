@@ -27,6 +27,7 @@ A free, offline alternative to subscription invoicing tools like lexoffice or se
 - 🔒 100% local: your data stays on your machine (SQLite)
 - 📊 Dashboard for revenue and profit/loss
 - ⏱ Built-in time tracking
+- 📥 Inbox folder: drop receipts (PDF, image, e-invoice XML) into a folder of your choice; Bookie reads them with AI and books them as open incoming invoices for review
 - 💾 Backups, with optional S3 sync
 - ☁️ Optional cloud mode for teams: shared data, roles, monthly time approval
 - 🪶 Tiny: ~6 MB, built with Tauri + Svelte
@@ -62,6 +63,7 @@ Bookie stays fully usable offline. If you work as a team, you can sign in to a b
 - 🔐 Two-factor authentication; the session token is kept in the OS keyring
 - 📦 One-time move of your local data (including receipt files) into an empty cloud company; your local file stays untouched and is back when you sign out
 - 💾 Cloud export of all company data and receipts, also without an active subscription
+- 🤖 Your own AI agent via MCP ([`mcp.ts`](mcp.ts)): record and look up incoming invoices and companies with a revocable API token limited to exactly that (Einstellungen → Cloud)
 
 Billed per seat (5 €/month). Without signing in, nothing leaves your machine.
 

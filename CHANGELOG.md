@@ -5,6 +5,17 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+- Eingehende Rechnungen: new "Eingangsordner". Pick a folder and drop receipts into it (PDF, image, e-invoice
+  XML). While bookie is open the folder is read every few minutes: each receipt becomes an open invoice marked
+  for review with its file attached and moves to the subfolder `verarbeitet`. Invoices that are already booked
+  go to `doppelt`, files that cannot be read or stored to `fehler`. E-invoices (XRechnung, ZUGFeRD) are read
+  directly; everything else by the AI capture (bookie Cloud, or your own key from Einstellungen → KI). The folder
+  is a setting of this computer, kept per company.
+- bookie Cloud: API tokens for AI agents (Einstellungen → Cloud). A token lets an agent such as Claude Code
+  record and look up incoming invoices (with the document) and companies through the MCP server `mcp.ts` in this
+  repository, and nothing else. It is bound to one company, shown once, can be revoked at any time, and a
+  password or 2FA change revokes all of them.
+
 ## [0.1.19] - 2026-12-01
 
 - Invoices: an issued invoice can be sent by email from its page ("Per E-Mail senden"), with the PDF attached

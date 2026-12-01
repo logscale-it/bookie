@@ -27,6 +27,7 @@ Eine kostenlose Offline-Alternative zu Abo-Rechnungsprogrammen wie lexoffice ode
 - 🔒 100 % lokal: Ihre Buchhaltung bleibt auf Ihrem Rechner (SQLite)
 - 📊 Übersicht mit Umsatz sowie Gewinn und Verlust
 - ⏱ Zeiterfassung eingebaut
+- 📥 Eingangsordner: Belege (PDF, Bild, E-Rechnung als XML) in einen Ordner Ihrer Wahl legen; Bookie liest sie per KI ein und legt sie als offene Eingangsrechnungen zum Prüfen an
 - 💾 Backups, optional mit S3-Synchronisierung
 - ☁️ Optionaler Cloud-Modus für Teams: gemeinsame Daten, Rollen, monatliche Zeitfreigabe
 - 🪶 Winziger Installer (ca. 6 MB), gebaut mit Tauri + Svelte
@@ -62,6 +63,7 @@ Bookie bleibt vollständig offline nutzbar. Wer im Team arbeitet, meldet sich un
 - 🔐 Zwei-Faktor-Anmeldung; das Sitzungs-Token liegt im Schlüsselbund des Betriebssystems
 - 📦 Einmalige Übertragung der lokalen Daten (inkl. Belegdateien) in eine leere Cloud-Firma; die lokale Datei bleibt unverändert und ist nach dem Abmelden wieder da
 - 💾 Cloud-Export aller Firmendaten und Belege, auch ohne aktives Abo
+- 🤖 Eigener KI-Agent per MCP ([`mcp.ts`](mcp.ts)): Eingangsrechnungen und Unternehmen erfassen und nachschlagen, mit einem widerrufbaren API-Token, das genau das darf (Einstellungen → Cloud)
 
 Abrechnung pro Platz (5 €/Monat). Ohne Anmeldung verlässt nichts Ihren Rechner.
 

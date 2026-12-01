@@ -4,9 +4,11 @@
 	import { openUrl } from '@tauri-apps/plugin-opener';
 	import TextInput from '../../../common/TextInput.svelte';
 	import Security from './Security.svelte';
+	import ApiTokens from './ApiTokens.svelte';
 	import { api, cloud, CloudError, keyringError, login, logout, publicApi, savedAccount, type Me } from '$lib/cloud';
 	import { messageForUnknown } from '$lib/shared/errors';
 	import { acceptInvitation } from '$lib/team';
+	import { haltInbox } from '$lib/inbox.svelte';
 	import { getLocaleFormatting, t, tp } from '$lib/i18n';
 	import { countsOf, pushImport, pushOrganization, pushReceipts, readLocalImport, skipped, type ReceiptProgress } from '$lib/cloud-import';
 
@@ -144,7 +146,13 @@
 	// Every page loads its data on mount, so a company switch reloads the app.
 	const switchCompany = (companyId: number) =>
 		run(async () => {
-			await api('/session/company', 'POST', { companyId });
+			haltInbox(); // a running pass must not book into the next company
+			try {
+				await api('/session/company', 'POST', { companyId });
+			} catch (e) {
+				haltInbox(false);
+				throw e;
+			}
 			location.reload();
 		});
 
@@ -447,6 +455,7 @@
 				</div>
 			{/if}
 		{/if}
+		{#if me && active}<ApiTokens {busy} {run} url={session.url} />{/if}
 		{#if me}<Security bind:me {busy} {run} />{/if}
 		<button class="btn-secondary" onclick={signOut} disabled={busy}>{t('cloudSettings.signOut')}</button>
 	{/if}
