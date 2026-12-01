@@ -23,7 +23,8 @@ Ob und wie lange Sie das Original aufbewahren müssen, klären Sie bitte mit Ihr
 
 - *ZUGFeRD*: „PDF speichern“ erzeugt ein Hybrid-PDF (PDF/A-3) mit eingebettetem `factur-x.xml` im Profil EN 16931.
   Menschen lesen das PDF, Software liest das XML.
-- *XRechnung*: „PDF speichern“ speichert eine reine XML-Datei (XRechnung 3.0, CII). Dafür sind zusätzlich
+- *XRechnung*: „XML herunterladen“ speichert eine reine XML-Datei (XRechnung 3.0, CII), „PDF herunterladen“ nur
+  die optische Kopie – ein Klick, eine Datei. Für das XML sind zusätzlich
   Leitweg-ID/Käuferreferenz (Feld im Rechnungsformular, pro Rechnung), E-Mail und Telefon des Unternehmens sowie die
   E-Mail des Kunden Pflicht. Die Käuferreferenz ist nach dem Ausstellen der Rechnung nicht mehr änderbar.
 

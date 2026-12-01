@@ -379,7 +379,8 @@
 		return `${title}:\n• ${issues.map(describeIssue).join('\n• ')}`;
 	}
 
-	async function downloadPdf() {
+	/** One click, one file: the PDF (hybrid for ZUGFeRD), or the XRechnung XML. */
+	async function download(kind: 'pdf' | 'xml') {
 		const data = buildPdfData();
 		const missing = validatePdfData(data);
 		if (missing.length > 0) {
@@ -396,30 +397,28 @@
 		}
 
 		const safeNumber = invoiceNumber.replace(/[^a-zA-Z0-9\-_]/g, '-');
+		// XRechnung: the XML is the legal original, the plain PDF only a visual copy.
+		const format = kind === 'xml' ? 'xrechnung' : 'zugferd';
+		const structured = eInvoice?.format === format ? eInvoice : null;
+		if (kind === 'xml' && !structured) return;
+
 		const filePath = await save({
-			title: t('invoiceForm.savePdf'),
-			defaultPath: `Rechnung-${safeNumber}.pdf`,
-			filters: [{ name: 'PDF', extensions: ['pdf'] }]
+			title: t(kind === 'xml' ? 'invoiceForm.downloadXml' : 'invoiceForm.savePdf'),
+			defaultPath: `Rechnung-${safeNumber}.${kind}`,
+			filters: [{ name: kind.toUpperCase(), extensions: [kind] }]
 		});
 		if (!filePath) return;
 
 		pdfLoading = true;
 		try {
-			if (eInvoice?.format === 'zugferd') {
+			if (structured) {
 				const { createEInvoice } = await import('$lib/einvoice/export');
-				const file = await createEInvoice(data, eInvoice.xml, 'zugferd');
+				const file = await createEInvoice(data, structured.xml, format);
 				await writeBinaryFile(filePath, file.bytes);
 				if (file.warnings.length > 0) pdfSuccess = issueText(t('einvoice.warningsTitle'), file.warnings);
 			} else {
 				const pdfBytes = await (await import('$lib/pdf/invoice-pdf-writer')).createInvoicePdf(data);
 				await writeBinaryFile(filePath, pdfBytes);
-				if (eInvoice?.format === 'xrechnung') {
-					// XRechnung is XML-only: write the legal original next to the visual PDF.
-					const { createEInvoice } = await import('$lib/einvoice/export');
-					const file = await createEInvoice(data, eInvoice.xml, 'xrechnung');
-					await writeBinaryFile(filePath.replace(/\.pdf$/i, '') + '.xml', file.bytes);
-					if (file.warnings.length > 0) pdfSuccess = issueText(t('einvoice.warningsTitle'), file.warnings);
-				}
 			}
 		} catch (err) {
 			pdfError = `${t('invoiceForm.pdfError')}: ${messageForUnknown(err)}`;
@@ -743,12 +742,22 @@
 				</button>
 				<button
 					type="button"
-					onclick={downloadPdf}
+					onclick={() => download('pdf')}
 					disabled={pdfLoading}
 					class="btn-secondary"
 				>
 					{pdfLoading ? t('invoiceForm.creatingPdf') : t('invoiceForm.downloadPdf')}
 				</button>
+				{#if orgSettings.einvoice_format === 'xrechnung'}
+					<button
+						type="button"
+						onclick={() => download('xml')}
+						disabled={pdfLoading}
+						class="btn-secondary"
+					>
+						{t('invoiceForm.downloadXml')}
+					</button>
+				{/if}
 				{#if s3Key}
 					<button
 						type="button"

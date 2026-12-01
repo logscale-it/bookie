@@ -386,6 +386,7 @@ export default {
     preview: "Preview",
     closePreview: "Close preview",
     downloadPdf: "Download PDF",
+    downloadXml: "Download XML",
     creatingPdf: "Creating PDF…",
     copyLink: "Copy download link",
     creatingLink: "Creating link…",
