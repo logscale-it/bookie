@@ -5,6 +5,8 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+## [0.1.20] - 2026-12-01
+
 - Eingehende Rechnungen: new "Eingangsordner". Pick a folder and drop receipts into it (PDF, image, e-invoice
   XML). While bookie is open the folder is read every few minutes: each receipt becomes an open invoice marked
   for review with its file attached and moves to the subfolder `verarbeitet`. Invoices that are already booked
