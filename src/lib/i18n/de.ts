@@ -1212,7 +1212,7 @@ export default {
       "Keine freigegebenen, abrechenbaren und noch nicht abgerechneten Zeiteinträge im Zeitraum.",
     title: "Rechnung aus Zeiteinträgen",
     intro:
-      "Übernommen werden nur freigegebene, abrechenbare Zeiteinträge, die noch auf keiner Rechnung stehen — eine Position pro Eintrag zum Stundensatz des Projekts (19 % USt). Es entsteht ein Entwurf, den du vor dem Ausstellen prüfen kannst.",
+      "Übernommen werden nur freigegebene, abrechenbare Zeiteinträge, die noch auf keiner Rechnung stehen — eine Position pro Projekt mit dessen Stundensumme zum Stundensatz des Projekts (19 % USt). Es entsteht ein Entwurf, den du vor dem Ausstellen prüfen kannst.",
     customer: "Kunde",
     chooseCustomer: "Kunde wählen",
     project: "Projekt",

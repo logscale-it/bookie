@@ -1187,7 +1187,7 @@ export default {
       "No approved, billable and not yet invoiced time entries in this period.",
     title: "Invoice from time entries",
     intro:
-      "Only approved, billable time entries that are not on any invoice yet are taken over — one item per entry at the project's hourly rate (19 % VAT). This creates a draft you can review before issuing.",
+      "Only approved, billable time entries that are not on any invoice yet are taken over — one item per project with its total hours at the project's hourly rate (19 % VAT). This creates a draft you can review before issuing.",
     customer: "Customer",
     chooseCustomer: "Choose customer",
     project: "Project",

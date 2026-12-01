@@ -692,7 +692,7 @@ export async function cancelInvoice(
 
 /**
  * Cloud only: a draft from the customer's approved, billable, not yet
- * invoiced time entries (one item per entry, priced at the project's hourly
+ * invoiced time entries (one item per project, priced at the project's hourly
  * rate). The server answers 400 no_entries when nothing matches.
  * @returns the new draft's id.
  */

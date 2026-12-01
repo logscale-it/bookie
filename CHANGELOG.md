@@ -15,6 +15,8 @@ All notable changes to this project are documented here. The format is based on
   ("XML herunterladen"). Before, one click wrote both files.
 - Zeiterfassung: entries with the same Mitarbeiter, project and day are marked "doppelt?" in the list, and the
   entry dialog warns before another one is saved. Nothing is blocked.
+- bookie Cloud: an invoice from time entries has one item per project with its total hours, instead of one item
+  per entry.
 
 ## [0.1.18] - 2026-11-25
 
