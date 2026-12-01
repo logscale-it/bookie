@@ -390,6 +390,7 @@ export default {
     preview: "Vorschau",
     closePreview: "Vorschau schließen",
     downloadPdf: "PDF herunterladen",
+    downloadXml: "XML herunterladen",
     creatingPdf: "Erstellt PDF…",
     copyLink: "Download-Link kopieren",
     creatingLink: "Erstellt Link…",
