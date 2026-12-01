@@ -5,10 +5,16 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+## [0.1.19] - 2026-12-01
+
 - Invoices: an issued invoice can be sent by email from its page ("Per E-Mail senden"), with the PDF attached
   (XRechnung: PDF and XML). In bookie Cloud the mail goes out through bookie in your company's name, replies and
   a copy go to the company's email address. In local mode it goes through your own SMTP server, set up under
   Einstellungen → E-Mail; the password is kept in the system keyring.
+- Invoices with XRechnung: "PDF herunterladen" saves only the PDF, and the XML has its own button
+  ("XML herunterladen"). Before, one click wrote both files.
+- Zeiterfassung: entries with the same Mitarbeiter, project and day are marked "doppelt?" in the list, and the
+  entry dialog warns before another one is saved. Nothing is blocked.
 
 ## [0.1.18] - 2026-11-25
 
