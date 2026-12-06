@@ -5,6 +5,8 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+## [0.1.21] - 2026-12-06
+
 - bookie Cloud, AI agents (MCP): the MCP server is now also hosted by bookie Cloud at `/mcp`. An agent that can
   send the API token as a request header connects with one command and needs neither Bun nor a download:
   `claude mcp add --transport http bookie https://bookie.logscale-it.com/mcp --header "Authorization: Bearer bk.…"`.
