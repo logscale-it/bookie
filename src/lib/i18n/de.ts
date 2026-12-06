@@ -404,7 +404,7 @@ export default {
     missingFields: "Fehlende Pflichtangaben",
     missingCompanyName: "Firmenname (Einstellungen → Organisation)",
     missingCompanyAddress: "Firmenadresse (Einstellungen → Organisation)",
-    missingVatId: "USt-IdNr. (Einstellungen → Organisation)",
+    missingVatId: "USt-IdNr. oder Steuernummer (Einstellungen → Organisation)",
     missingCustomerName: "Kundenname",
     missingInvoiceNumber: "Rechnungsnummer",
     missingLineItem: "Mindestens eine Position mit Beschreibung und Preis",
