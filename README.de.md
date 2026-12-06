@@ -63,7 +63,7 @@ Bookie bleibt vollständig offline nutzbar. Wer im Team arbeitet, meldet sich un
 - 🔐 Zwei-Faktor-Anmeldung; das Sitzungs-Token liegt im Schlüsselbund des Betriebssystems
 - 📦 Einmalige Übertragung der lokalen Daten (inkl. Belegdateien) in eine leere Cloud-Firma; die lokale Datei bleibt unverändert und ist nach dem Abmelden wieder da
 - 💾 Cloud-Export aller Firmendaten und Belege, auch ohne aktives Abo
-- 🤖 Eigener KI-Agent per MCP ([`mcp.ts`](mcp.ts)): Eingangsrechnungen und Unternehmen erfassen und nachschlagen, mit einem widerrufbaren API-Token, das genau das darf (Einstellungen → Cloud)
+- 🤖 Eigener KI-Agent per MCP ([`mcp.ts`](mcp.ts)): Eingangsrechnungen und Unternehmen erfassen und nachschlagen und den DATEV-Buchungsstapel je Monat, Quartal oder Jahr exportieren, mit einem widerrufbaren API-Token, das genau das darf (Einstellungen → Cloud)
 
 Abrechnung pro Platz (5 €/Monat). Ohne Anmeldung verlässt nichts Ihren Rechner.
 

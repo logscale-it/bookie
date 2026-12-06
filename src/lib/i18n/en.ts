@@ -726,7 +726,7 @@ export default {
   apiTokens: {
     title: "API tokens for AI agents (MCP)",
     pitch:
-      "With a token an AI agent (e.g. Claude Code) can record and search incoming invoices including the receipt and create and edit companies through the bookie MCP server. Nothing else: no deleting, no outgoing invoices, no settings. The token acts with your rights in this company. Changing your password or 2FA revokes all tokens.",
+      "With a token an AI agent (e.g. Claude Code) can record and search incoming invoices including the receipt and create and edit companies through the bookie MCP server, and export the DATEV posting batch (Buchungsstapel) of a month, quarter or year if you may see the reports. Nothing else: no deleting, no creating or changing outgoing invoices, no settings. The token acts with your rights in this company. Changing your password or 2FA revokes all tokens.",
     name: "Token name",
     create: "Create token",
     revoke: "Revoke",

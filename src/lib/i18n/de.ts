@@ -734,7 +734,7 @@ export default {
   apiTokens: {
     title: "API-Token für KI-Agenten (MCP)",
     pitch:
-      "Mit einem Token kann ein KI-Agent (z. B. Claude Code) über den bookie-MCP-Server Eingangsrechnungen samt Beleg erfassen und suchen sowie Unternehmen anlegen und ändern. Mehr nicht: kein Löschen, keine Ausgangsrechnungen, keine Einstellungen. Das Token handelt mit deinen Rechten in diesem Unternehmen. Eine Passwort- oder 2FA-Änderung widerruft alle Token.",
+      "Mit einem Token kann ein KI-Agent (z. B. Claude Code) über den bookie-MCP-Server Eingangsrechnungen samt Beleg erfassen und suchen sowie Unternehmen anlegen und ändern und, wenn du die Auswertungen sehen darfst, den DATEV-Buchungsstapel eines Monats, Quartals oder Jahres exportieren. Mehr nicht: kein Löschen, kein Anlegen oder Ändern von Ausgangsrechnungen, keine Einstellungen. Das Token handelt mit deinen Rechten in diesem Unternehmen. Eine Passwort- oder 2FA-Änderung widerruft alle Token.",
     name: "Name des Tokens",
     create: "Token erzeugen",
     revoke: "Widerrufen",

@@ -5,7 +5,7 @@
 	import { getLocaleFormatting, t, tp } from '$lib/i18n';
 
 	// API tokens for agents (mcp.ts in this repo): limited server-side to incoming
-	// invoices and companies, bound to the active company, revocable here.
+	// invoices, companies and the DATEV export, bound to the active company, revocable here.
 	// The client script comes from the public repo; the server hands out no code.
 	const MCP_SCRIPT = 'https://raw.githubusercontent.com/logscale-it/bookie/master/mcp.ts';
 	type Token = { id: number; name: string; created_at: string; last_used_at: string | null; token?: string };

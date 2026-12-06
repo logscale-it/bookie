@@ -5,6 +5,16 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+- bookie Cloud, AI agents (MCP): the MCP server is now also hosted by bookie Cloud at `/mcp`. An agent that can
+  send the API token as a request header connects with one command and needs neither Bun nor a download:
+  `claude mcp add --transport http bookie https://bookie.logscale-it.com/mcp --header "Authorization: Bearer bk.…"`.
+  Same token, same tools and same limits as `mcp.ts`. Documents are attached through an upload link instead of a
+  local path.
+- bookie Cloud, AI agents (MCP): new tool `export_datev`. An agent can export the DATEV Buchungsstapel of a
+  month, quarter or year (`2026-03`, `2026-Q1`, `2026`) if your account may see the reports: `mcp.ts` saves the
+  file into a folder you name, the hosted server returns a download link that is valid for 5 minutes. API tokens
+  you already created can do this too.
+
 ## [0.1.20] - 2026-12-01
 
 - Eingehende Rechnungen: new "Eingangsordner". Pick a folder and drop receipts into it (PDF, image, e-invoice

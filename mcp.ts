@@ -1,9 +1,10 @@
 // MCP server (stdio) for bookie cloud: incoming invoices (Eingangsrechnungen) with an
-// optional receipt file, and companies (Kunden/Lieferanten). A thin client of the
+// optional receipt file, companies (Kunden/Lieferanten) and the DATEV export. A thin client of the
 // bookie-server REST API, so tenancy, authz, validation and the audit trail stay there.
 //
 // Auth is an API token the member creates in the desktop app (Einstellungen -> Konto ->
-// API-Token): bound to one company, limited to the calls below, revocable there.
+// API-Token): bound to one company, limited to the calls below (the DATEV export also
+// needs the member's reports permission), revocable there.
 // No password ever reaches this script.
 //
 //   claude mcp add bookie -e BOOKIE_URL=https://... -e BOOKIE_TOKEN=bk.... -- bun /path/to/mcp.ts
@@ -11,7 +12,7 @@
 // Standalone on purpose (only Bun/node built-ins): one file to download and run.
 // Hand-written JSON-RPC (newline-delimited, the MCP stdio transport): four methods, no SDK.
 
-import { basename, extname } from "node:path";
+import { basename, extname, isAbsolute, join } from "node:path";
 
 export type Cfg = { url: string; token: string };
 type Args = Record<string, any>;
@@ -151,6 +152,25 @@ const TOOLS: { name: string; description: string; inputSchema: Args; run: (c: Cf
     run: async (c, a) => {
       const r = a.id == null ? await api(c, "/api/customers", "POST", pick(COMPANY, a)) : await api(c, `/api/customers/${a.id}`, "PATCH", pick(COMPANY, a));
       return { id: r.id, ...pick(COMPANY, r) };
+    },
+  },
+  {
+    name: "export_datev",
+    description: "Export the DATEV Buchungsstapel (EXTF CSV for the tax advisor: outgoing and incoming invoices plus bank transactions) of one month, quarter or year. Needs the reports permission and the DATEV consultant and client number in the settings. Saves the file into directory as EXTF_Buchungsstapel_<period>.csv, replacing an earlier export of the same period.",
+    inputSchema: { type: "object", required: ["period", "directory"], properties: {
+      period: { type: "string", description: "2026-03 (month), 2026-Q1 (quarter) or 2026 (year)" },
+      directory: { type: "string", description: "absolute path of the folder to save into" },
+    } },
+    run: async (c, a) => {
+      if (typeof a.directory !== "string" || !isAbsolute(a.directory)) throw new Error("directory must be an absolute path");
+      const l = await api(c, "/api/reports/datev-link", "POST", { period: a.period });
+      if (!l.bookings) return { exported: false, from: l.from, to: l.to, reason: "no bookings in this period" };
+      // The link is signed for this export and short-lived; it needs no token.
+      const res = await fetch(c.url + l.path, { signal: AbortSignal.timeout(60_000) });
+      if (!res.ok) throw new Error(`download failed: ${res.status}`);
+      const file = join(a.directory, l.file_name);
+      await Bun.write(file, await res.arrayBuffer()); // the bytes as sent: Windows-1252, as DATEV expects
+      return { exported: true, file, from: l.from, to: l.to, bookings: l.bookings };
     },
   },
 ];
