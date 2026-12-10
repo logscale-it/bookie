@@ -34,7 +34,7 @@ mock.module("../../src/lib/s3/client", () => ({
   backupDbToS3: async () => {
     s3client.uploads += 1;
     if (s3client.uploadShouldFail) throw s3client.uploadShouldFail;
-    return "rechnungen/backups/bookie-test.db";
+    return "rechnungen/backups/clankbook-test.db";
   },
 }));
 
@@ -46,7 +46,7 @@ const BASE_S3 = {
   enabled: 1,
   endpoint_url: "https://s3.example.com",
   region: "eu-central-1",
-  bucket_name: "bookie-test",
+  bucket_name: "clankbook-test",
   access_key_id: "AKIA",
   secret_access_key: "SECRET",
   path_prefix: "rechnungen",

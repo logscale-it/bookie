@@ -11,7 +11,7 @@
 //!
 //! - OBS-3.a (PR #159, open at the time this test was written) introduces
 //!   the production helper `check_schema_version_at(db_path, expected) ->
-//!   Result<(), BookieError>` and the `EXPECTED_SCHEMA_VERSION` constant
+//!   Result<(), ClankbookError>` and the `EXPECTED_SCHEMA_VERSION` constant
 //!   inside `src/lib.rs`. Once that PR lands, this test becomes a
 //!   higher-level companion to the unit-style tests it ships in
 //!   `tests/schema_version_check.rs`: this file keeps a self-contained
@@ -42,7 +42,7 @@
 //! 4. Given a DB whose `_sqlx_migrations` table is absent entirely (i.e.
 //!    a SQLite file that has never been touched by `tauri-plugin-sql`),
 //!    the boot check rejects with `actual = 0, expected = N`. This is
-//!    the "user opens a foreign sqlite file as their bookie DB" case.
+//!    the "user opens a foreign sqlite file as their clankbook DB" case.
 //! 5. The "no business commands run on a stale DB" half of the issue's
 //!    verification is exercised by simulating a boot sequence: the test
 //!    calls `boot_or_reject` (this file's name for the chokepoint), and
@@ -82,12 +82,12 @@ use rusqlite::{Connection, OpenFlags};
 /// drift apart.
 const EXPECTED_SCHEMA_VERSION: i64 = 34;
 
-/// Local mirror of the production `BookieError::MigrationOutOfDate`
+/// Local mirror of the production `ClankbookError::MigrationOutOfDate`
 /// variant. This is intentionally a parallel definition rather than an
-/// import from `bookie_lib` because OBS-3.a (which upgrades the variant
+/// import from `clankbook_lib` because OBS-3.a (which upgrades the variant
 /// from a unit to a struct shape) is not yet merged on the branch this
 /// test was authored against. Once #159 lands, this enum can either:
-///   - be dropped in favour of `bookie_lib::BookieError::MigrationOutOfDate`,
+///   - be dropped in favour of `clankbook_lib::ClankbookError::MigrationOutOfDate`,
 ///   - or stay as a deliberate test-side decoupling so this file does not
 ///     need to be edited every time the production error enum gains an
 ///     unrelated variant.
@@ -109,7 +109,7 @@ enum BootError {
 ///   not at the expected version.
 /// - If `actual != expected`, refuse with `MigrationOutOfDate { actual,
 ///   expected }`. Note the symmetry: a DB that's *ahead* of the binary
-///   (e.g. user downgraded their bookie install) is just as dangerous
+///   (e.g. user downgraded their clankbook install) is just as dangerous
 ///   as one that's behind, because the binary's queries will assume a
 ///   schema that doesn't yet exist.
 fn boot_or_reject(db_path: &Path, expected: i64) -> Result<(), BootError> {
@@ -167,7 +167,7 @@ fn boot_or_reject(db_path: &Path, expected: i64) -> Result<(), BootError> {
 ///
 /// We populate the minimum columns required by NOT NULL constraints so
 /// the row is well-formed. The fixture deliberately *does not* contain
-/// any of bookie's actual schema (companies, customers, …) because the
+/// any of clankbook's actual schema (companies, customers, …) because the
 /// boot check only cares about the migration-tracking table.
 fn write_fixture_db(path: &Path, version: i64) {
     let conn = Connection::open(path).expect("create fixture DB");

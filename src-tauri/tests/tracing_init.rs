@@ -5,10 +5,10 @@
 
 #[test]
 fn init_tracing_writes_tracing_and_log_lines_to_file() {
-    let dir = std::env::temp_dir().join(format!("bookie-tracing-init-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("clankbook-tracing-init-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
 
-    let guard = bookie_lib::init_tracing(&dir).expect("init_tracing must succeed");
+    let guard = clankbook_lib::init_tracing(&dir).expect("init_tracing must succeed");
     tracing::info!("hello-from-tracing");
     log::info!("hello-from-log");
     drop(guard); // flush the non-blocking writer

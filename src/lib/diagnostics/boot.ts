@@ -5,7 +5,7 @@
 // `#[serde(tag = "kind")]` to one of:
 //   { kind: "Ok" }                              — probe succeeded
 //   { kind: "Skipped" }                         — probe was not applicable (e.g. S3 unconfigured)
-//   { kind: "Failed", error: { kind: ... } }    — probe failed with a typed BookieError
+//   { kind: "Failed", error: { kind: ... } }    — probe failed with a typed ClankbookError
 //
 // `Skipped` is explicitly NOT a failure: the blocking diagnostics view treats
 // it as "pass" so the user is not gated on probes the backend deliberately did
@@ -19,8 +19,8 @@
 
 import { invoke } from "@tauri-apps/api/core";
 
-/** Minimal local mirror of the Rust `BookieError` discriminant string set.
- *  `BookieError` is serialised with `#[serde(tag = "kind")]`, so `kind` is the
+/** Minimal local mirror of the Rust `ClankbookError` discriminant string set.
+ *  `ClankbookError` is serialised with `#[serde(tag = "kind")]`, so `kind` is the
  *  discriminant and other fields (`message`, `actual`, `expected`, ...) ride
  *  alongside it. */
 export interface BootCheckError {

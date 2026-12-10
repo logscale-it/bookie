@@ -8,7 +8,7 @@ use std::{
     time::Duration,
 };
 
-use bookie_lib::{inbox_file_into, inbox_files};
+use clankbook_lib::{inbox_file_into, inbox_files};
 
 fn scratch_dir(test_name: &str) -> PathBuf {
     let dir = Path::new(env!("CARGO_MANIFEST_DIR"))
@@ -61,7 +61,7 @@ fn does_not_follow_symlinks() {
 
 #[test]
 fn missing_folder_is_an_error() {
-    assert!(inbox_files(Path::new("/nonexistent/bookie-inbox"), Duration::ZERO).is_err());
+    assert!(inbox_files(Path::new("/nonexistent/clankbook-inbox"), Duration::ZERO).is_err());
 }
 
 #[test]

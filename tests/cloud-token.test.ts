@@ -30,10 +30,10 @@ globalThis.fetch = (async (url: string, init: RequestInit = {}) => {
 
 const cloudLib = await import("$lib/cloud");
 const { api, cloud, loadCloudToken, login, logout } = cloudLib;
-const stored = () => JSON.parse(store.get("bookie.cloud") ?? "null");
+const stored = () => JSON.parse(store.get("clankbook.cloud") ?? "null");
 
 test("a legacy localStorage token moves to the keyring; keyring failure keeps it", async () => {
-  store.set("bookie.cloud", JSON.stringify({ url: "http://s", email: "e", token: "old" }));
+  store.set("clankbook.cloud", JSON.stringify({ url: "http://s", email: "e", token: "old" }));
   keyring.broken = true;
   await loadCloudToken();
   expect(stored().token).toBe("old"); // not lost
@@ -55,7 +55,7 @@ test("login stores the token in the keyring only; boot reloads it; logout clears
 
   await logout();
   expect(keyring.token).toBeNull();
-  expect(store.has("bookie.cloud")).toBe(false);
+  expect(store.has("clankbook.cloud")).toBe(false);
   expect(cloud()).toBeNull();
 });
 
@@ -70,7 +70,7 @@ test("expired session (401 unauthorized) signs out", async () => {
 });
 
 test("unreadable keyring on boot: signed out, flagged, account kept for the login form", async () => {
-  store.set("bookie.cloud", JSON.stringify({ url: "http://s", email: "e" }));
+  store.set("clankbook.cloud", JSON.stringify({ url: "http://s", email: "e" }));
   keyring.broken = true;
   await loadCloudToken();
   keyring.broken = false;

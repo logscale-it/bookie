@@ -29,7 +29,7 @@ export default {
     placeholder: "Frag etwas zu den Zahlen hier…",
     quota: "{used} / {limit} diesen Monat",
     unavailableTitle: "Assistent nicht verfügbar",
-    unavailableHint: "Der Assistent ist für dein bookie Cloud Konto noch nicht freigeschaltet.",
+    unavailableHint: "Der Assistent ist für dein Clankbook Cloud Konto noch nicht freigeschaltet.",
     send: "Senden",
     emptyTitle: "Frag zu dem, was du siehst",
     emptyHint: "Der Assistent liest die Zahlen dieser Seite und rechnet sie für dich durch. Er ändert nichts.",
@@ -72,7 +72,7 @@ export default {
   },
   update: {
     title: "Update verfügbar",
-    body: "Bookie {version} ist verfügbar. Nicht gespeicherte Eingaben gehen beim Neustart verloren.",
+    body: "Clankbook {version} ist verfügbar. Nicht gespeicherte Eingaben gehen beim Neustart verloren.",
     later: "Später",
     install: "Jetzt installieren",
     failed: "Installation fehlgeschlagen: {error}",
@@ -430,7 +430,7 @@ export default {
     mailNotConfigured:
       "Kein SMTP-Server eingerichtet (Einstellungen → E-Mail).",
     mailCloudNote:
-      "Versand über bookie im Namen deines Unternehmens. Antworten und eine Kopie gehen an die E-Mail-Adresse des Unternehmens.",
+      "Versand über Clankbook im Namen deines Unternehmens. Antworten und eine Kopie gehen an die E-Mail-Adresse des Unternehmens.",
     mailLocalNote:
       "Versand über deinen SMTP-Server. Eine Kopie geht an die Absenderadresse.",
     mailTrialNote:
@@ -620,7 +620,7 @@ export default {
   },
   cloudSettings: {
     intro:
-      "Angemeldet speichert bookie Firma, Kunden, Projekte und Zeiten auf dem Server, damit dein Team gemeinsam daran arbeiten kann. Die übrigen Bereiche folgen; bis dahin sind sie im Cloud-Modus gesperrt. Deine lokalen Daten bleiben unverändert auf diesem Gerät und sind nach dem Abmelden wieder da.",
+      "Angemeldet speichert Clankbook Firma, Kunden, Projekte und Zeiten auf dem Server, damit dein Team gemeinsam daran arbeiten kann. Die übrigen Bereiche folgen; bis dahin sind sie im Cloud-Modus gesperrt. Deine lokalen Daten bleiben unverändert auf diesem Gerät und sind nach dem Abmelden wieder da.",
     keyringError:
       "Schlüsselbund nicht erreichbar: Sitzung nicht geladen, bitte erneut anmelden.",
     resetSent:
@@ -734,7 +734,7 @@ export default {
   apiTokens: {
     title: "API-Token für KI-Agenten (MCP)",
     pitch:
-      "Mit einem Token kann ein KI-Agent (z. B. Claude Code) über den bookie-MCP-Server Eingangsrechnungen samt Beleg erfassen und suchen sowie Unternehmen anlegen und ändern und, wenn du die Auswertungen sehen darfst, den DATEV-Buchungsstapel eines Monats, Quartals oder Jahres exportieren. Mehr nicht: kein Löschen, kein Anlegen oder Ändern von Ausgangsrechnungen, keine Einstellungen. Das Token handelt mit deinen Rechten in diesem Unternehmen. Eine Passwort- oder 2FA-Änderung widerruft alle Token.",
+      "Mit einem Token kann ein KI-Agent (z. B. Claude Code) über den Clankbook-MCP-Server Eingangsrechnungen samt Beleg erfassen und suchen sowie Unternehmen anlegen und ändern und, wenn du die Auswertungen sehen darfst, den DATEV-Buchungsstapel eines Monats, Quartals oder Jahres exportieren. Mehr nicht: kein Löschen, kein Anlegen oder Ändern von Ausgangsrechnungen, keine Einstellungen. Das Token handelt mit deinen Rechten in diesem Unternehmen. Eine Passwort- oder 2FA-Änderung widerruft alle Token.",
     name: "Name des Tokens",
     create: "Token erzeugen",
     revoke: "Widerrufen",
@@ -747,7 +747,7 @@ export default {
   inbox: {
     title: "Eingangsordner",
     hint:
-      "Lege Belege (PDF, Bild, E-Rechnung als XML) in diesen Ordner. Solange bookie geöffnet ist, werden sie alle paar Minuten eingelesen, als offene Rechnung zum Prüfen angelegt und in den Unterordner „verarbeitet“ verschoben. Bereits gebuchte Rechnungen landen in „doppelt“, nicht lesbare in „fehler“.",
+      "Lege Belege (PDF, Bild, E-Rechnung als XML) in diesen Ordner. Solange Clankbook geöffnet ist, werden sie alle paar Minuten eingelesen, als offene Rechnung zum Prüfen angelegt und in den Unterordner „verarbeitet“ verschoben. Bereits gebuchte Rechnungen landen in „doppelt“, nicht lesbare in „fehler“.",
     choose: "Ordner wählen",
     change: "Ordner ändern",
     remove: "Ordner entfernen",
@@ -762,7 +762,7 @@ export default {
     notEInvoice: "XML ist keine E-Rechnung",
   },
   bootDiagnostics: {
-    title: "Bookie kann nicht starten",
+    title: "Clankbook kann nicht starten",
     intro:
       'Mindestens eine Startprüfung ist fehlgeschlagen. Beheben Sie die unten aufgeführten Probleme und klicken Sie auf „Erneut prüfen".',
     howToFix: "Wie behebe ich das?",
@@ -794,11 +794,11 @@ export default {
   },
   migrationDialog: {
     title: "Datenbankversion passt nicht zur Anwendung",
-    body: "Die Datenbank auf diesem Gerät hat eine Schemaversion, die diese Version von Bookie nicht verwenden kann. Aus Sicherheitsgründen werden keine weiteren Aktionen ausgeführt, bis das Problem behoben ist.",
+    body: "Die Datenbank auf diesem Gerät hat eine Schemaversion, die diese Version von Clankbook nicht verwenden kann. Aus Sicherheitsgründen werden keine weiteren Aktionen ausgeführt, bis das Problem behoben ist.",
     dbVersion: "Datenbank-Version:",
     expectedVersion: "Erwartete Version:",
     advice:
-      "Bitte stelle ein passendes Backup wieder her oder sichere die aktuellen App-Daten und schließe Bookie, bevor du eine kompatible Version installierst.",
+      "Bitte stelle ein passendes Backup wieder her oder sichere die aktuellen App-Daten und schließe Clankbook, bevor du eine kompatible Version installierst.",
     cancelled:
       "Speichern abgebrochen. Bitte einen Speicherort auswählen oder ein Backup wiederherstellen.",
     failed: "Sichern fehlgeschlagen: {message}",
@@ -839,9 +839,9 @@ export default {
   updatesSettings: {
     eyebrow: "Version",
     title: "Updates",
-    desc: "Bookie prüft signierte Releases und installiert sie auf Wunsch.",
+    desc: "Clankbook prüft signierte Releases und installiert sie auf Wunsch.",
     check: "Nach Updates suchen",
-    upToDate: "Bookie ist auf dem neuesten Stand.",
+    upToDate: "Clankbook ist auf dem neuesten Stand.",
     checkFailed: "Update-Prüfung fehlgeschlagen: {error}",
     downloading: "Update wird heruntergeladen …",
     installFailed: "Installation fehlgeschlagen: {error}",
@@ -854,7 +854,7 @@ export default {
     intro:
       "Beim Hochladen einer Eingangsrechnung (PDF oder Bild) liest die KI Lieferant, Rechnungsnummer, Datum, Netto und MwSt. aus und füllt das Formular vor. Gespeichert wird erst nach deiner Prüfung.",
     cloudNote:
-      "Mit bookie Cloud liest der Server deine Belege und beantwortet Fragen des Assistenten (Mistral, EU) – kein eigener API-Key nötig. Die Einstellungen hier gelten für den lokalen Modus.",
+      "Mit Clankbook Cloud liest der Server deine Belege und beantwortet Fragen des Assistenten (Mistral, EU) – kein eigener API-Key nötig. Die Einstellungen hier gelten für den lokalen Modus.",
     enable: "KI-Erfassung aktivieren",
     provider: "Anbieter",
     model: "Modell",
@@ -872,7 +872,7 @@ export default {
   },
   smtpSettings: {
     title: "Rechnungen per E-Mail senden (SMTP)",
-    desc: "Rechnungen gehen direkt aus bookie über dein eigenes Postfach raus. Die Zugangsdaten nennt dir dein E-Mail-Anbieter.",
+    desc: "Rechnungen gehen direkt aus Clankbook über dein eigenes Postfach raus. Die Zugangsdaten nennt dir dein E-Mail-Anbieter.",
     host: "SMTP-Server",
     port: "Port",
     security: "Verschlüsselung",
@@ -886,8 +886,8 @@ export default {
     saved: "E-Mail-Einstellungen gespeichert.",
     test: "Speichern und Testmail senden",
     testSent: "Testmail an {to} gesendet.",
-    testSubject: "bookie Testmail",
-    testText: "Der E-Mail-Versand aus bookie funktioniert.",
+    testSubject: "Clankbook Testmail",
+    testText: "Der E-Mail-Versand aus Clankbook funktioniert.",
   },
   teamPage: {
     teaser1:
@@ -981,7 +981,7 @@ export default {
     remove: "Entfernen",
     removeAria: "{name} entfernen",
     removed: "Mitglied entfernt.",
-    cloudOnly: "Die Teamverwaltung ist nur mit bookie Cloud verfügbar.",
+    cloudOnly: "Die Teamverwaltung ist nur mit Clankbook Cloud verfügbar.",
     seatsEyebrow: "Abo",
     seatsTitle: "Lizenzen",
     seatOne: "{count} Platz",
@@ -989,7 +989,7 @@ export default {
     seatsRest:
       "im Abo von {company}: {admins} Admin, {members} Mitglieder, {subs} Subunternehmer.",
     seatsInfo:
-      "Jedes Mitglied, auch jeder Subunternehmer, ist ein bezahlter Platz in deinem Abo. Nimmt jemand eine Einladung an oder wird entfernt, passt bookie die Anzahl automatisch an und rechnet anteilig ab. Offene Einladungen ({pending}) kosten nichts. Abo und Rechnungen:",
+      "Jedes Mitglied, auch jeder Subunternehmer, ist ein bezahlter Platz in deinem Abo. Nimmt jemand eine Einladung an oder wird entfernt, passt Clankbook die Anzahl automatisch an und rechnet anteilig ab. Offene Einladungen ({pending}) kosten nichts. Abo und Rechnungen:",
     seatsLink: "Einstellungen → Konto & Abo",
     hoursEyebrow: "Zeiten",
     hoursTitle: "Stunden & Freigaben",
@@ -1037,7 +1037,7 @@ export default {
     rejectedOf: "Urlaub von {name} abgelehnt.",
     deleted: "Urlaub {span} gelöscht.",
     teaser1:
-      "Mitarbeiter beantragen Urlaub direkt in bookie, Arbeitstage werden automatisch gezählt",
+      "Mitarbeiter beantragen Urlaub direkt in Clankbook, Arbeitstage werden automatisch gezählt",
     teaser2:
       "Du genehmigst oder lehnst mit Begründung ab, alle bekommen eine Mail",
     teaser3: "Überschneidungen im Team sofort sichtbar",
@@ -1098,13 +1098,13 @@ export default {
     Unknown: "Unbekannter Fehler: {message}",
   },
   cloudErrors: {
-    unpaid: "Kein aktives bookie Cloud Abo für dieses Unternehmen",
+    unpaid: "Kein aktives Clankbook Cloud Abo für dieses Unternehmen",
     forbidden: "Keine Berechtigung für diesen Bereich",
     conflict: "Wurde zwischenzeitlich von jemand anderem geändert",
-    offline: "Keine Verbindung zum bookie Server",
+    offline: "Keine Verbindung zum Clankbook Server",
     sessionExpired: "Sitzung abgelaufen, bitte neu anmelden",
     reload: "Neu laden",
-    notSignedIn: "Nicht mit bookie Cloud angemeldet",
+    notSignedIn: "Nicht mit Clankbook Cloud angemeldet",
     quotaExceeded: "Kontingent für diesen Monat aufgebraucht, neues Kontingent am 1.",
     tooManyRequests: "Zu viele Anfragen, bitte kurz warten",
     aiFailed: "Der Assistent hat gerade nicht geantwortet, bitte noch einmal versuchen",
@@ -1126,7 +1126,7 @@ export default {
       "Entwurfsrechnungen können nicht storniert werden — bitte löschen statt stornieren",
     stornoNoStorno: "Eine Stornorechnung kann nicht storniert werden",
     alreadyStorno: "Rechnung ist bereits storniert",
-    fromTimeCloudOnly: "Rechnung aus Zeiteinträgen gibt es nur in bookie Cloud",
+    fromTimeCloudOnly: "Rechnung aus Zeiteinträgen gibt es nur in Clankbook Cloud",
     receiptDownloadFailed: "Beleg-Download fehlgeschlagen: {status}",
   },
   access: {
@@ -1394,7 +1394,7 @@ export default {
     einvoiceFormatZugferd: "ZUGFeRD (Hybrid-PDF mit XML)",
     einvoiceFormatXrechnung: "XRechnung (reines XML)",
     einvoiceFormatDeWarning:
-      "Hinweis: Für B2B-Rechnungen in Deutschland gilt schrittweise eine E-Rechnungspflicht. Wählen Sie ZUGFeRD, damit Bookie Rechnungen mit eingebetteten Strukturdaten (EN 16931) erzeugt. Fristen bitte mit Ihrer Steuerberatung prüfen.",
+      "Hinweis: Für B2B-Rechnungen in Deutschland gilt schrittweise eine E-Rechnungspflicht. Wählen Sie ZUGFeRD, damit Clankbook Rechnungen mit eingebetteten Strukturdaten (EN 16931) erzeugt. Fristen bitte mit Ihrer Steuerberatung prüfen.",
     datevConsultantNumber: "DATEV-Beraternummer",
     datevClientNumber: "DATEV-Mandantennummer",
     datevSkr: "DATEV-Kontenrahmen (SKR)",
@@ -1427,7 +1427,7 @@ export default {
     gobdFromYear: "Von Jahr",
     cloudExportTitle: "Cloud-Export",
     cloudExportDesc:
-      "Speichert alle Daten des Cloud-Unternehmens (bookie-export.json) und alle Belege in einen Ordner. Geht auch ohne aktives Abo. Ohne Abo wird das Unternehmen nach 90 Tagen gelöscht; bewahre den Export 10 Jahre auf (§ 147 AO).",
+      "Speichert alle Daten des Cloud-Unternehmens (clankbook-export.json) und alle Belege in einen Ordner. Geht auch ohne aktives Abo. Ohne Abo wird das Unternehmen nach 90 Tagen gelöscht; bewahre den Export 10 Jahre auf (§ 147 AO).",
     cloudExport: "Ordner wählen und exportieren",
     cloudExported: "Export gespeichert ({n} Belege).",
     gobdToYear: "Bis Jahr",

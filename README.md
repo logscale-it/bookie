@@ -1,33 +1,35 @@
 <p align="center">
-  <img src="static/bookie.svg" alt="Bookie Logo" width="160">
+  <img src="static/clankbook.svg" alt="Clankbook Logo" width="160">
 </p>
 
 <p align="center">
-  <a href="https://github.com/logscale-it/bookie/releases/latest"><img src="https://img.shields.io/github/v/release/logscale-it/bookie" alt="Latest release"></a>
-  <a href="https://github.com/logscale-it/bookie/releases"><img src="https://img.shields.io/endpoint?url=https%3A%2F%2Flogscale-it.github.io%2Fbookie%2Fdownloads.json&cacheSeconds=86400" alt="Downloads"></a>
+  <a href="https://github.com/logscale-it/clankbook/releases/latest"><img src="https://img.shields.io/github/v/release/logscale-it/clankbook" alt="Latest release"></a>
+  <a href="https://github.com/logscale-it/clankbook/releases"><img src="https://img.shields.io/endpoint?url=https%3A%2F%2Flogscale-it.github.io%2Fclankbook%2Fdownloads.json&cacheSeconds=86400" alt="Downloads"></a>
   <a href="LICENSE.txt"><img src="https://img.shields.io/badge/license-MIT-blue" alt="License"></a>
   <a href="https://tauri.app"><img src="https://img.shields.io/badge/made%20with-Tauri-24C8DB" alt="Made with Tauri"></a>
 </p>
 
-# Bookie
+# Clankbook
 
-**Local-first invoicing & bookkeeping for German freelancers and small businesses.**
-Free, open source, no subscription, no cloud required. ~6 MB.
+**Clanker-first, local-first invoicing & bookkeeping for freelancers and small businesses.**
+Built around your clanker (AI agent) — connect via MCP, drop receipts for automatic AI capture, and keep your books local, free, and open source. No subscription, no cloud required. ~6 MB.
 
-[⬇ Download for Windows / macOS / Linux](https://github.com/logscale-it/bookie/releases/latest) · [🌐 Website](https://logscale-it.github.io/bookie/) · [🇩🇪 Deutsch](README.de.md)
+[⬇ Download for Windows / macOS / Linux](https://github.com/logscale-it/clankbook/releases/latest) · [🌐 Website](https://logscale-it.github.io/clankbook/) · [🇩🇪 Deutsch](README.de.md)
 
-<p align="center"><img src="docs/screenshots/dashboard-profit-loss.jpg" alt="Bookie dashboard with profit and loss" width="800"></p>
+<p align="center"><img src="docs/screenshots/dashboard-profit-loss.jpg" alt="Clankbook dashboard with profit and loss" width="800"></p>
 
-A free, offline alternative to subscription invoicing tools like lexoffice or sevDesk.
+A free, offline, agent-ready alternative to subscription invoicing tools like lexoffice or sevDesk — designed so your clanker handles the busywork while you stay in control.
 
-### Why Bookie?
+### Why Clankbook?
 
+- 🤖 **Built for your clanker (MCP):** let your AI agent (Claude Code & co.) book incoming invoices with receipts, manage companies, and export DATEV batches via [`mcp.ts`](mcp.ts) or hosted `/mcp` with scoped, revocable API tokens
+- 📥 **AI inbox folder:** drop receipts (PDF, image, e-invoice XML) into a folder of your choice; Clankbook reads them automatically and books them as open incoming invoices for review
+- 💬 **Built-in assistant:** ask questions right on the page you are looking at (with your own API key locally, or via Clankbook Cloud)
 - 🧾 Create invoices with country-specific mandatory fields (profiles for DE, AT, CH, FR, NL, US)
 - 🎨 Personalized invoice PDFs: upload your own logo, preview the PDF before sending
 - 🔒 100% local: your data stays on your machine (SQLite)
 - 📊 Dashboard for revenue and profit/loss
 - ⏱ Built-in time tracking
-- 📥 Inbox folder: drop receipts (PDF, image, e-invoice XML) into a folder of your choice; Bookie reads them with AI and books them as open incoming invoices for review
 - 💾 Backups, with optional S3 sync
 - ☁️ Optional cloud mode for teams: shared data, roles, monthly time approval
 - 🪶 Tiny: ~6 MB, built with Tauri + Svelte
@@ -36,13 +38,13 @@ A free, offline alternative to subscription invoicing tools like lexoffice or se
 
 ## Download & install
 
-Get the installer from the [website](https://logscale-it.github.io/bookie/) (it detects your OS) or straight from the [latest release](https://github.com/logscale-it/bookie/releases/latest):
+Get the installer from the [website](https://logscale-it.github.io/clankbook/) (it detects your OS) or straight from the [latest release](https://github.com/logscale-it/clankbook/releases/latest):
 
 - **Windows:** `.msi` or `.exe`
 - **macOS:** `.dmg` (Apple Silicon)
 - **Linux:** `.AppImage`, `.deb` or `.rpm`
 
-Bookie updates itself from GitHub Releases.
+Clankbook updates itself from GitHub Releases.
 
 ### "Unknown publisher" / "can't be opened" warnings
 
@@ -50,11 +52,11 @@ Since v0.1.15 the macOS app is signed with a Developer ID and notarized by Apple
 
 - **Windows (SmartScreen):** click **More info** → **Run anyway**.
 - **macOS before v0.1.15 (Gatekeeper):** right-click the app → **Open** → **Open**. Or: System Settings → Privacy & Security → scroll down → **Open Anyway**.
-- **Linux:** `chmod +x Bookie*.AppImage`, then run it.
+- **Linux:** `chmod +x Clankbook*.AppImage`, then run it.
 
 ## Cloud mode (optional)
 
-Bookie stays fully usable offline. If you work as a team, you can sign in to a bookie server under **Einstellungen → Cloud** and work on the same company data together:
+Clankbook stays fully usable offline. If you work as a team or want your clanker connected over hosted MCP, sign in to a Clankbook server under **Einstellungen → Cloud**:
 
 - 👥 Team with roles (admin, member, subcontractor), per-area rights (view / edit) and email invitations
 - ⏱ Monthly time approval: members hand in a month, a lead approves or returns it; approved entries are locked and can be invoiced
@@ -95,7 +97,7 @@ bun run tauri build  # production build
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md). Look for [`good first issue`](https://github.com/logscale-it/bookie/labels/good%20first%20issue)s. Help with other languages and jurisdictions, and with performance and bundle size, is very welcome.
+See [CONTRIBUTING.md](CONTRIBUTING.md). Look for [`good first issue`](https://github.com/logscale-it/clankbook/labels/good%20first%20issue)s. Help with other languages and jurisdictions, and with performance and bundle size, is very welcome.
 
 ## License
 

@@ -19,8 +19,8 @@
 
 use std::path::{Path, PathBuf};
 
-use bookie_lib::{
-    probe_app_data_dir, probe_keyring, probe_schema, BookieError, BootCheck, BootStatus,
+use clankbook_lib::{
+    probe_app_data_dir, probe_keyring, probe_schema, BootCheck, BootStatus, ClankbookError,
     EXPECTED_SCHEMA_VERSION,
 };
 
@@ -99,13 +99,13 @@ fn probe_keyring_returns_well_formed_bootcheck() {
     // shape. We accept Ok (backend reachable, even on NoEntry) or
     // Failed { KeyringUnavailable } (backend not reachable).
     let result = probe_keyring(
-        "com.logscale.bookie.test_probe_integration",
+        "com.logscale.clankbook.test_probe_integration",
         "ops1a_integration_user_does_not_exist",
     );
     match result {
         BootCheck::Ok => {}
         BootCheck::Failed {
-            error: BookieError::KeyringUnavailable,
+            error: ClankbookError::KeyringUnavailable,
         } => {}
         other => panic!("expected Ok or Failed {{ KeyringUnavailable }}, got {other:?}"),
     }
@@ -114,7 +114,7 @@ fn probe_keyring_returns_well_formed_bootcheck() {
 #[test]
 fn probe_schema_returns_ok_on_matching_fixture() {
     let dir = scratch_dir("schema_match");
-    let db = dir.join("bookie.db");
+    let db = dir.join("clankbook.db");
     write_schema_fixture_db(&db, EXPECTED_SCHEMA_VERSION);
 
     let result = probe_schema(&db, EXPECTED_SCHEMA_VERSION);
@@ -127,7 +127,7 @@ fn probe_schema_returns_ok_on_matching_fixture() {
 #[test]
 fn probe_schema_returns_failed_on_mismatched_fixture() {
     let dir = scratch_dir("schema_mismatch");
-    let db = dir.join("bookie.db");
+    let db = dir.join("clankbook.db");
     let actual = EXPECTED_SCHEMA_VERSION - 1;
     write_schema_fixture_db(&db, actual);
 
@@ -135,7 +135,7 @@ fn probe_schema_returns_failed_on_mismatched_fixture() {
     match result {
         BootCheck::Failed {
             error:
-                BookieError::MigrationOutOfDate {
+                ClankbookError::MigrationOutOfDate {
                     actual: got_actual,
                     expected: got_expected,
                 },
@@ -156,7 +156,7 @@ fn probe_schema_returns_failed_on_missing_db_file() {
     let result = probe_schema(&db, EXPECTED_SCHEMA_VERSION);
     match result {
         BootCheck::Failed {
-            error: BookieError::IoError { .. },
+            error: ClankbookError::IoError { .. },
         } => {}
         other => panic!("expected Failed {{ IoError }}, got {other:?}"),
     }
@@ -170,10 +170,10 @@ fn boot_status_serde_round_trip_preserves_all_variants() {
     let status = BootStatus {
         app_data: BootCheck::Ok,
         keyring: BootCheck::Failed {
-            error: BookieError::KeyringUnavailable,
+            error: ClankbookError::KeyringUnavailable,
         },
         schema: BootCheck::Failed {
-            error: BookieError::MigrationOutOfDate {
+            error: ClankbookError::MigrationOutOfDate {
                 actual: EXPECTED_SCHEMA_VERSION - 1,
                 expected: EXPECTED_SCHEMA_VERSION,
             },

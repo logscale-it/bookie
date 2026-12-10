@@ -1,6 +1,6 @@
 <script lang="ts">
 	// Local mode: the user's own SMTP server for invoice mails ($lib/mail).
-	// Cloud mode has no tab for this page, bookie-server sends there.
+	// Cloud mode has no tab for this page, clankbook-server sends there.
 	import TextInput from '../../../common/TextInput.svelte';
 	import { smtpConfig, saveSmtpConfig, setSmtpPassword, sendSmtp, type SmtpConfig } from '$lib/mail';
 	import { messageForUnknown } from '$lib/shared/errors';

@@ -15,7 +15,7 @@ type Export = Row & {
  * Saves the active cloud company's data (GET /api/export, JSON) and every
  * receipt into `dir`; returns the number of receipts. Works without an active
  * subscription: a cancelled company is deleted after 90 days
- * (bookie-server src/purge.ts) and this is how its data leaves.
+ * (clankbook-server src/purge.ts) and this is how its data leaves.
  */
 export async function saveCloudExport(dir: string): Promise<number> {
   const data = await api<Export>("/api/export");
@@ -35,7 +35,7 @@ export async function saveCloudExport(dir: string): Promise<number> {
     incoming.push({ ...r, receipt_file: file }); // the link expires, the file name stays
   }
   await writeBinaryFile(
-    await join(dir, "bookie-export.json"),
+    await join(dir, "clankbook-export.json"),
     new TextEncoder().encode(
       JSON.stringify({ ...data, incoming_invoices: incoming }, null, 2),
     ),

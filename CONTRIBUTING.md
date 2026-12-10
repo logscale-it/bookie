@@ -1,6 +1,6 @@
 # Contributing
 
-Thank you for your interest in Bookie! Here's everything you need to get started.
+Thank you for your interest in Clankbook! Here's everything you need to get started.
 
 ## Prerequisites
 
@@ -16,8 +16,8 @@ Thank you for your interest in Bookie! Here's everything you need to get started
 ## Project Setup
 
 ```bash
-git clone https://github.com/logscale-it/bookie.git
-cd bookie
+git clone https://github.com/logscale-it/clankbook.git
+cd clankbook
 bun install
 bun run tauri dev
 ```
@@ -25,10 +25,10 @@ bun run tauri dev
 ## 5-minute setup
 
 1. Install the prerequisites above.
-2. `git clone https://github.com/logscale-it/bookie.git && cd bookie && bun install`
+2. `git clone https://github.com/logscale-it/clankbook.git && cd clankbook && bun install`
 3. `bun run tauri dev` (first Rust build takes a few minutes)
 4. Make a change, run `bun test` and `bun run check`.
-5. Browse [`good first issue`s](https://github.com/logscale-it/bookie/labels/good%20first%20issue).
+5. Browse [`good first issue`s](https://github.com/logscale-it/clankbook/labels/good%20first%20issue).
 
 ## Development
 

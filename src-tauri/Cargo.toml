@@ -1,5 +1,5 @@
 [package]
-name = "bookie"
+name = "clankbook"
 version = "0.1.21"
 description = "A Tauri App"
 authors = ["Ranel Karimov"]
@@ -11,7 +11,7 @@ edition = "2021"
 # The `_lib` suffix may seem redundant but it is necessary
 # to make the lib name unique and wouldn't conflict with the bin name.
 # This seems to be only an issue on Windows, see https://github.com/rust-lang/cargo/issues/8519
-name = "bookie_lib"
+name = "clankbook_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
 [build-dependencies]
@@ -30,11 +30,11 @@ tauri-plugin-dialog = "2"
 rfd = { version = "0.18", default-features = false, features = ["gtk3"] }
 tauri-plugin-updater = "2"
 tauri-plugin-process = "2"
-# REL-4.a: enforce single-instance lock at process start. Bookie's SQLite-WAL
+# REL-4.a: enforce single-instance lock at process start. Clankbook's SQLite-WAL
 # data dir cannot be shared by two concurrent processes (see
 # `docs/operations.md` §5.3) — this plugin's callback (wired in REL-4.b) will
 # focus the existing window and exit the second launcher instead of letting
-# both instances open the same `bookie.db`.
+# both instances open the same `clankbook.db`.
 tauri-plugin-single-instance = "2"
 # Minimal S3 stack (see src/s3.rs): Amazon's official SigV4 signing crates
 # plus a small blocking HTTP client. Replaces `aws-sdk-s3`, whose smithy /

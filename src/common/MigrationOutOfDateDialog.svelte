@@ -2,7 +2,7 @@
 	/**
 	 * OBS-3.b: blocking dialog shown at boot when the on-disk database
 	 * schema version does not match the version this binary was compiled
-	 * against (`BookieError::MigrationOutOfDate` from OBS-3.a).
+	 * against (`ClankbookError::MigrationOutOfDate` from OBS-3.a).
 	 *
 	 * The dialog is rendered by `src/routes/+layout.svelte` *instead of*
 	 * the normal app shell, so no business UI is reachable until one of

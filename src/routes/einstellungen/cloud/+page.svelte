@@ -10,6 +10,7 @@
 	import { acceptInvitation } from '$lib/team';
 	import { haltInbox } from '$lib/inbox.svelte';
 	import { getLocaleFormatting, t, tp } from '$lib/i18n';
+	import { getStorageItem, removeStorageItem } from '$lib/storage';
 	import { countsOf, pushImport, pushOrganization, pushReceipts, readLocalImport, skipped, type ReceiptProgress } from '$lib/cloud-import';
 
 	// Server error codes with a cloudSettings.errors.<code> text; t() returns the key itself when missing.
@@ -24,7 +25,7 @@
 	// verify: registered, waiting for the mail link; signs in by itself on return.
 	// ?neu=1 (cloud teasers on Team / Urlaub, settings card) opens the signup.
 	let mode = $state<'login' | 'register' | 'forgot' | 'verify'>('login');
-	const DEFAULT_URL = 'https://bookie.logscale-it.com';
+	const DEFAULT_URL = 'https://clankbook.logscale-it.com';
 	let url = $state(saved?.url ?? DEFAULT_URL);
 	// Self-hosted / test servers only: hidden unless asked for or already in use.
 	let customServer = $state((saved?.url ?? DEFAULT_URL) !== DEFAULT_URL);
@@ -82,7 +83,7 @@
 			}
 			// A fresh sign-in always offers the import again (ids of another server
 			// must not suppress it); the server refuses a non-empty company anyway.
-			localStorage.removeItem(IMPORTED);
+			removeStorageItem(IMPORTED, LEGACY_IMPORTED);
 			location.reload();
 		});
 
@@ -103,7 +104,7 @@
 	async function verifiedYet() {
 		try {
 			if ((await login(url, email, password)) === 'mfa') return void (mode = 'login', (needsCode = true));
-			localStorage.removeItem(IMPORTED);
+			removeStorageItem(IMPORTED, LEGACY_IMPORTED);
 			location.reload();
 		} catch {
 			// still unverified (or offline): the button retries with a visible error
@@ -161,10 +162,11 @@
 
 	// Local → cloud import, offered once per cloud company (admin, paid).
 	// shortcut: "already imported" is per device and reset on every sign-in, so a second device auto-imports into the next empty paid company; move it to the server if users run several devices.
-	const IMPORTED = 'bookie.cloud.imported';
+	const IMPORTED = 'clankbook.cloud.imported';
+	const LEGACY_IMPORTED = 'bookie.cloud.imported';
 	const readImported = (): number[] => {
 		try {
-			return JSON.parse(localStorage.getItem(IMPORTED) ?? '[]');
+			return JSON.parse(getStorageItem(IMPORTED, LEGACY_IMPORTED) ?? '[]');
 		} catch {
 			return [];
 		}
@@ -252,7 +254,7 @@
 {/snippet}
 
 <section class="card space-y-4">
-	<h2 class="text-base font-semibold">bookie Cloud</h2>
+	<h2 class="text-base font-semibold">Clankbook Cloud</h2>
 	<p class="text-sm text-zinc-500 dark:text-zinc-400">
 		{t('cloudSettings.intro')}
 	</p>

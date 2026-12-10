@@ -43,7 +43,7 @@ test("lib.rs registers tauri_plugin_single_instance::init in the builder", () =>
 
 test("single-instance plugin is registered before tauri_plugin_sql", () => {
   // Ordering matters: the lock must be acquired before the SQL plugin
-  // opens `bookie.db`, otherwise two processes can briefly race on the
+  // opens `clankbook.db`, otherwise two processes can briefly race on the
   // SQLite WAL/SHM files before the second one is rejected.
   const singleInstanceIdx = libSource.indexOf("tauri_plugin_single_instance");
   const sqlPluginIdx = libSource.indexOf("tauri_plugin_sql::Builder");

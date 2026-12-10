@@ -21,7 +21,7 @@ import { save } from "@tauri-apps/plugin-dialog";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 
 /** Default file name seeded into the save dialog (the live DB's name). */
-const DB_FILE_NAME = "bookie.db";
+const DB_FILE_NAME = "clankbook.db";
 
 /**
  * Test seam: dependency-injection record for the side effects this module

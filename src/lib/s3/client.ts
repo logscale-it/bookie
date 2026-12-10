@@ -40,7 +40,7 @@ export async function uploadFile(
     contentType,
   };
   return invoke<string>("s3_upload_file", data, {
-    headers: { "x-bookie-args": encodeURIComponent(JSON.stringify(args)) },
+    headers: { "x-clankbook-args": encodeURIComponent(JSON.stringify(args)) },
   });
 }
 

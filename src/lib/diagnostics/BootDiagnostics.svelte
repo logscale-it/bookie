@@ -16,7 +16,7 @@
 
 	let { status, onRetry }: { status: BootStatus; onRetry?: () => void } = $props();
 
-	// Per-slot fix-it copy (i18n bootDiagnostics.*). Keyed by `BookieError.kind`
+	// Per-slot fix-it copy (i18n bootDiagnostics.*). Keyed by `ClankbookError.kind`
 	// first, then by slot name as a fallback for unrecognised error kinds.
 	const slotTitle = (slot: Slot) => t(`bootDiagnostics.slots.${slot}`);
 	const FIX_IT_KINDS = ['IoError', 'KeyringUnavailable', 'MigrationOutOfDate'];
@@ -64,7 +64,7 @@
 	<div class="bezel w-full max-w-2xl animate-pop">
 	<div class="bezel-core p-6">
 		<div class="mb-4 flex items-center gap-3">
-			<img src="/bookie.svg" alt="Bookie" class="h-10 w-10 rounded-xl shadow-soft" />
+			<img src="/clankbook.svg" alt="Clankbook" class="h-10 w-10 rounded-xl shadow-soft" />
 			<div>
 				<h1 class="page-header">{t('bootDiagnostics.title')}</h1>
 				<p class="text-sm text-zinc-500 dark:text-zinc-400">
@@ -97,7 +97,7 @@
 							{fixIt(slot)}
 						</p>
 						<a
-							href={`https://github.com/logscale-it/bookie/blob/master/docs/diagnostics.md#${slot}`}
+							href={`https://github.com/logscale-it/clankbook/blob/master/docs/diagnostics.md#${slot}`}
 							target="_blank"
 							rel="noopener noreferrer"
 							class="mt-1 inline-block text-xs text-accent-600 hover:underline dark:text-accent-400"

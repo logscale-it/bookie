@@ -3,7 +3,7 @@ import { afterAll, afterEach, expect, mock, test } from "bun:test";
 // The receipt PUT goes through Rust (put_presigned_url), recorded like a fetch.
 mock.module("@tauri-apps/api/core", () => ({
   invoke: async (cmd: string, body: Uint8Array, opts: any) => {
-    const args = JSON.parse(decodeURIComponent(opts.headers["x-bookie-args"]));
+    const args = JSON.parse(decodeURIComponent(opts.headers["x-clankbook-args"]));
     calls.push({
       url: args.url,
       method: cmd,

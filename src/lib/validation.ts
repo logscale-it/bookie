@@ -1,4 +1,4 @@
-// Format/checksum validators for the bureaucratic identifiers Bookie collects.
+// Format/checksum validators for the bureaucratic identifiers Clankbook collects.
 // Pure functions, no I/O — unit-tested in tests/lib/validation.test.ts and used
 // for inline form feedback.
 

@@ -33,8 +33,8 @@ const C = {
   negative: rgb(220 / 255, 38 / 255, 38 / 255),
 };
 
-const PRODUCER = "Bookie (pdf-lib)";
-const CREATOR = "Bookie";
+const PRODUCER = "Clankbook (pdf-lib)";
+const CREATOR = "Clankbook";
 
 function mm2pt(mm: number): number {
   return mm * 2.83465;

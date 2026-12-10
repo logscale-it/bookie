@@ -34,7 +34,7 @@ function makeDeps(overrides: Partial<RecoveryDeps> = {}): {
   const deps: RecoveryDeps = {
     pickSavePath: async (defaultFileName) => {
       calls.pickArg = defaultFileName;
-      return "/tmp/saved-bookie.db";
+      return "/tmp/saved-clankbook.db";
     },
     backupDatabaseTo: async (targetPath) => {
       calls.backupTarget = targetPath;
@@ -57,8 +57,8 @@ describe("saveAppDataAndClose()", () => {
     expect(outcome).toEqual({ kind: "saved" });
     // The save dialog is seeded with the DB's canonical file name so the
     // user can override it but defaults to the backend's convention.
-    expect(calls.pickArg).toBe("bookie.db");
-    expect(calls.backupTarget).toBe("/tmp/saved-bookie.db");
+    expect(calls.pickArg).toBe("clankbook.db");
+    expect(calls.backupTarget).toBe("/tmp/saved-clankbook.db");
     expect(calls.closeCalled).toBe(1);
   });
 
@@ -128,7 +128,7 @@ describe("saveAppDataAndClose()", () => {
   test("describes string rejections without wrapping them in JSON", async () => {
     const { deps } = makeDeps({
       backupDatabaseTo: async () => {
-        // Tauri rejections for unit-variant BookieError sometimes surface
+        // Tauri rejections for unit-variant ClankbookError sometimes surface
         // as strings; the dialog needs a usable message regardless.
         throw "raw string rejection";
       },

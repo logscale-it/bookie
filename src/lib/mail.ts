@@ -1,4 +1,4 @@
-// Invoice mail. Cloud mode: bookie-server sends it as "<company> via bookie"
+// Invoice mail. Cloud mode: clankbook-server sends it as "<company> via Clankbook"
 // with the company as reply address (POST /api/invoices/:id/send). Local mode:
 // the user's own SMTP server (Einstellungen → E-Mail); its settings live in
 // localStorage, the password in the OS keyring and never comes back into JS.
@@ -6,8 +6,10 @@
 import { invoke } from "@tauri-apps/api/core";
 import { api, cloud } from "$lib/cloud";
 import { t } from "$lib/i18n";
+import { getStorageItem } from "$lib/storage";
 
-const KEY = "bookie.smtp";
+const KEY = "clankbook.smtp";
+const LEGACY_KEY = "bookie.smtp";
 
 export type SmtpConfig = {
   host: string;
@@ -23,7 +25,7 @@ export type SmtpConfig = {
 /** The saved SMTP server, or null when none was set up. */
 export function smtpConfig(): SmtpConfig | null {
   try {
-    const c = JSON.parse(localStorage.getItem(KEY) ?? "null");
+    const c = JSON.parse(getStorageItem(KEY, LEGACY_KEY) ?? "null");
     return c?.host && c.fromEmail ? c : null;
   } catch {
     return null;

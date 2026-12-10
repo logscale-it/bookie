@@ -2,7 +2,7 @@
 //!
 //! Builds a fixture SQLite file on disk, populates `_sqlx_migrations` with
 //! a single row whose `version` column equals N, N-1, or N+1, and asserts
-//! the runtime check returns the right `BookieError` shape.
+//! the runtime check returns the right `ClankbookError` shape.
 //!
 //! The fixture mimics the table that
 //! `sqlx_sqlite::migrate::Migrate::ensure_migrations_table` creates at
@@ -17,7 +17,7 @@
 
 use std::path::PathBuf;
 
-use bookie_lib::{check_schema_version_at, BookieError, EXPECTED_SCHEMA_VERSION};
+use clankbook_lib::{check_schema_version_at, ClankbookError, EXPECTED_SCHEMA_VERSION};
 
 /// Create a fresh SQLite file at `path`, create the `_sqlx_migrations`
 /// table with the same schema sqlx-sqlite uses, and insert a single row
@@ -54,7 +54,7 @@ fn write_fixture_db(path: &std::path::Path, version: i64) {
 fn fixture_path(suffix: &str) -> PathBuf {
     let mut p = std::env::temp_dir();
     p.push(format!(
-        "bookie-obs3a-{}-{}-{}.db",
+        "clankbook-obs3a-{}-{}-{}.db",
         suffix,
         std::process::id(),
         // Per-test nanosecond uniquifier so parallel `cargo test` runs
@@ -91,7 +91,7 @@ fn schema_version_one_behind_returns_migration_out_of_date() {
 
     let _ = std::fs::remove_file(&path);
     match result {
-        Err(BookieError::MigrationOutOfDate { actual, expected }) => {
+        Err(ClankbookError::MigrationOutOfDate { actual, expected }) => {
             assert_eq!(actual, actual_version);
             assert_eq!(expected, EXPECTED_SCHEMA_VERSION);
         }
@@ -109,7 +109,7 @@ fn schema_version_one_ahead_returns_migration_out_of_date() {
 
     let _ = std::fs::remove_file(&path);
     match result {
-        Err(BookieError::MigrationOutOfDate { actual, expected }) => {
+        Err(ClankbookError::MigrationOutOfDate { actual, expected }) => {
             assert_eq!(actual, actual_version);
             assert_eq!(expected, EXPECTED_SCHEMA_VERSION);
         }
@@ -132,7 +132,7 @@ fn schema_version_missing_table_returns_migration_out_of_date_zero() {
 
     let _ = std::fs::remove_file(&path);
     match result {
-        Err(BookieError::MigrationOutOfDate { actual, expected }) => {
+        Err(ClankbookError::MigrationOutOfDate { actual, expected }) => {
             assert_eq!(actual, 0);
             assert_eq!(expected, EXPECTED_SCHEMA_VERSION);
         }

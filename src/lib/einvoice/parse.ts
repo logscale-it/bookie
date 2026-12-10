@@ -2,7 +2,7 @@
  * Parser for EN 16931 e-invoices: XRechnung / UBL 2.1 (Invoice, CreditNote)
  * and UN/CEFACT CII (XRechnung-CII, ZUGFeRD / Factur-X embedded XML).
  *
- * Reads the business terms Bookie needs for booking and display; it does NOT
+ * Reads the business terms Clankbook needs for booking and display; it does NOT
  * validate against EN 16931 / XRechnung rules (use the KoSIT validator).
  */
 import { at, kids, parseXml, txt, type XmlNode } from "./xml";

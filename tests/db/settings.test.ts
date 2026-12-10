@@ -132,7 +132,7 @@ describe("S3 settings", () => {
     keyring.creds = null;
     await settings.saveS3Settings({
       enabled: 1, endpoint_url: "https://s3.example.com", region: "eu-central-1",
-      bucket_name: "bookie-test", access_key_id: "AKIA",
+      bucket_name: "clankbook-test", access_key_id: "AKIA",
       secret_access_key: "SECRET", path_prefix: "rechnungen",
       auto_backup_enabled: 1, last_auto_backup_at: null,
       last_auto_backup_status: null, last_auto_backup_error: null,

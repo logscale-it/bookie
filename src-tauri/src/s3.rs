@@ -2,7 +2,7 @@
 //! signing crate) + blocking HTTP via `ureq`/rustls.
 //!
 //! Replaces `aws-sdk-s3` and its smithy/hyper/tower transport stack (~6MB of
-//! release binary) for the four operations Bookie actually uses: PUT / GET /
+//! release binary) for the four operations Clankbook actually uses: PUT / GET /
 //! DELETE object and presigned GET URLs. Path-style addressing when a custom
 //! endpoint is configured (MinIO), virtual-hosted style for AWS default.
 //!
@@ -153,7 +153,13 @@ impl S3Client {
             endpoint,
             region,
             bucket,
-            credentials: Credentials::new(access_key_id, secret_access_key, None, None, "bookie"),
+            credentials: Credentials::new(
+                access_key_id,
+                secret_access_key,
+                None,
+                None,
+                "clankbook",
+            ),
             // Cheap clone (Arc): every client shares one connection pool, so
             // keep-alive survives across commands instead of a fresh TLS
             // handshake per call.
@@ -290,7 +296,7 @@ impl S3Client {
         self.send("PUT", key, body, Some(content_type)).map(|_| ())
     }
 
-    /// PUT to a URL presigned by bookie Cloud (receipt upload). Sent from Rust,
+    /// PUT to a URL presigned by Clankbook Cloud (receipt upload). Sent from Rust,
     /// not the webview, so the cloud bucket needs no CORS rule.
     pub fn put_presigned(url: &str, body: &[u8], content_type: &str) -> Result<(), S3Error> {
         Self::put_presigned_stream(url, &mut &body[..], body.len() as u64, content_type)
@@ -545,7 +551,7 @@ mod tests {
         S3Client::new(
             endpoint.map(String::from),
             "eu-central-1".into(),
-            "bookie-bucket".into(),
+            "clankbook-bucket".into(),
             "AKIDEXAMPLE",
             "secret",
         )
@@ -555,8 +561,8 @@ mod tests {
     fn path_style_url_for_custom_endpoint() {
         let c = client(Some("http://127.0.0.1:9100"));
         assert_eq!(
-            c.object_url("backups/bookie.db"),
-            "http://127.0.0.1:9100/bookie-bucket/backups/bookie.db"
+            c.object_url("backups/clankbook.db"),
+            "http://127.0.0.1:9100/clankbook-bucket/backups/clankbook.db"
         );
     }
 
@@ -565,7 +571,7 @@ mod tests {
         let c = client(None);
         assert_eq!(
             c.object_url("a/b.pdf"),
-            "https://bookie-bucket.s3.eu-central-1.amazonaws.com/a/b.pdf"
+            "https://clankbook-bucket.s3.eu-central-1.amazonaws.com/a/b.pdf"
         );
     }
 
@@ -583,7 +589,7 @@ mod tests {
     fn presigned_url_contains_signature_query_params() {
         let c = client(Some("http://127.0.0.1:9100"));
         let url = c
-            .presign_get("backups/bookie.db", Duration::from_secs(60))
+            .presign_get("backups/clankbook.db", Duration::from_secs(60))
             .expect("presign is pure computation");
         assert!(url.contains("X-Amz-Signature="), "got: {url}");
         assert!(url.contains("X-Amz-Expires=60"), "got: {url}");

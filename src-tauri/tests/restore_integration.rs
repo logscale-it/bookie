@@ -26,7 +26,7 @@ use std::{
     path::{Path, PathBuf},
 };
 
-use bookie_lib::{
+use clankbook_lib::{
     atomic_swap_into_place, fsync_parent_dir, remove_if_exists, restore_tmp_path,
     wal_shm_sibling_paths,
 };
@@ -43,7 +43,7 @@ fn unique_tmpdir(label: &str) -> PathBuf {
         .duration_since(std::time::UNIX_EPOCH)
         .unwrap()
         .as_nanos();
-    let dir = std::env::temp_dir().join(format!("bookie-rel1d-{label}-{nanos}"));
+    let dir = std::env::temp_dir().join(format!("clankbook-rel1d-{label}-{nanos}"));
     fs::create_dir_all(&dir).expect("create tmpdir");
     dir
 }
@@ -118,7 +118,7 @@ fn read_marker(path: &Path) -> String {
 #[test]
 fn partial_download_leaves_live_db_untouched() {
     let dir = unique_tmpdir("partial-download");
-    let live = dir.join("bookie.db");
+    let live = dir.join("clankbook.db");
 
     // 0. Stage a populated live DB and snapshot its bytes.
     make_real_sqlite_db(&live, "live-pre-restore");
@@ -193,7 +193,7 @@ fn partial_download_leaves_live_db_untouched() {
 #[test]
 fn kill_mid_rename_leaves_integrity_intact() {
     let dir = unique_tmpdir("kill-mid-rename");
-    let live = dir.join("bookie.db");
+    let live = dir.join("clankbook.db");
     let tmp = restore_tmp_path(&live);
 
     // 0. Stage a populated live DB ("OLD") and snapshot it. Stage a fully
@@ -297,7 +297,7 @@ fn kill_mid_rename_leaves_integrity_intact() {
 #[test]
 fn tmp_path_shares_parent_with_live_db() {
     let dir = unique_tmpdir("tmp-parent");
-    let live = dir.join("bookie.db");
+    let live = dir.join("clankbook.db");
     let tmp = restore_tmp_path(&live);
 
     assert_eq!(

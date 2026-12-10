@@ -11,7 +11,7 @@ import { getLegalProfile, type LegalCountry } from "$lib/legal";
  *
  * Pattern mirrors `InvoiceImmutable` (DAT-2.b): a plain `Error` whose
  * `name` is the discriminator the UI branches on. Will be replaced with
- * the typed `BookieError.RetentionViolation` once OBS-2.c (#73) lands; until
+ * the typed `ClankbookError.RetentionViolation` once OBS-2.c (#73) lands; until
  * then we keep the TS-side error structural so callers don't need to import
  * a class that is about to move.
  */

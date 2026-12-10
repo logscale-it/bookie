@@ -1,7 +1,7 @@
 # Test Conventions
 
 This document describes where tests live, how to add new ones, and which CI
-job runs each suite. Bookie has two test stacks: **Bun** for the Svelte 5 /
+job runs each suite. Clankbook has two test stacks: **Bun** for the Svelte 5 /
 TypeScript frontend and **`cargo test`** for the Tauri Rust backend.
 
 History: CLAUDE.md previously took a deliberate "no automated tests" stance.
@@ -40,13 +40,13 @@ because the runner differs.
   cargo test --manifest-path src-tauri/Cargo.toml
   ```
 - **Real example:** `src-tauri/src/lib.rs` contains several inline modules,
-  including `bookie_error_tests` (line 99), `pure_helper_tests` (line 1521),
+  including `clankbook_error_tests` (line 99), `pure_helper_tests` (line 1521),
   `atomic_restore_helper_tests` (line 1605), `retry_tests` (line 2118), and
   `validate_endpoint_tests` (line 2227). Search for `#[cfg(test)]` to find
   them.
 
 The S3 round-trip module at line 1777 of `src-tauri/src/lib.rs` is also an
-inline `#[cfg(test)] mod`, but it's gated on `BOOKIE_TEST_S3=1` (requires a
+inline `#[cfg(test)] mod`, but it's gated on `CLANKBOOK_TEST_S3=1` (requires a
 local MinIO container, see [`tests/s3/docker-compose.yml`](s3/docker-compose.yml)),
 so a bare `cargo test` skips it silently.
 
@@ -54,7 +54,7 @@ so a bare `cargo test` skips it silently.
 
 - **Location:** `src-tauri/tests/`, **one file per integration binary**.
   Cargo compiles each `*.rs` here as a separate crate that links against
-  the public API of the `bookie` library, so these tests cannot reach
+  the public API of the `clankbook` library, so these tests cannot reach
   private items — they're the right home for harness-driven, cross-module
   scenarios.
 - **Command:** Same as unit tests:
@@ -112,7 +112,7 @@ reliably prove desktop window focus across Linux, macOS, and Windows.
 3. While the development instance is still open, launch the built binary from
    `src-tauri/target/release/` or the platform bundle under
    `src-tauri/target/release/bundle/`.
-4. Confirm the existing Bookie window is focused, no second window remains
+4. Confirm the existing Clankbook window is focused, no second window remains
    open, and the logs do not contain `database is locked`.
 
 ## CI mapping
@@ -132,6 +132,6 @@ The intended CI mapping lives in `.github/workflows/ci.yml`:
 and runs the mapping above on pushes and pull requests targeting `master`.
 Tests still run locally with the same commands. The `bun run test:all` npm
 script and the S3 round-trip module both reference a `scripts/test-all.sh`
-(which is intended to start MinIO and export `BOOKIE_TEST_S3=1` so the gated
+(which is intended to start MinIO and export `CLANKBOOK_TEST_S3=1` so the gated
 tests run); that script is not yet checked in at the time of writing, so
 today the S3 round-trip tests skip silently.

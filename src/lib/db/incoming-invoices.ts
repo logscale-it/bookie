@@ -322,7 +322,7 @@ export const uploadReceipt = (id: number, file: File) =>
       // Raw-body IPC (see src/lib/fs.ts): bytes as the body, args in a header.
       invoke("put_presigned_url", new Uint8Array(await file.arrayBuffer()), {
         headers: {
-          "x-bookie-args": encodeURIComponent(
+          "x-clankbook-args": encodeURIComponent(
             JSON.stringify({ url, contentType }),
           ),
         },

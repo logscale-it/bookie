@@ -1,6 +1,6 @@
 // Eingangsordner: the rules of one pass (src/lib/inbox.svelte.ts) against a fake
 // folder, AI and ledger. The real wiring (Rust commands, server, OCR) is covered by
-// src-tauri/tests/inbox.rs and bookie-server/e2e/inbox.e2e.ts.
+// src-tauri/tests/inbox.rs and clankbook-server/e2e/inbox.e2e.ts.
 import { expect, test } from "bun:test";
 import type { Extracted } from "$lib/ai";
 import { CloudError } from "$lib/cloud";

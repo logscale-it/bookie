@@ -6,4 +6,4 @@ VERSION=2.16.3
 JAR="${MUSTANG_JAR:-$(git rev-parse --show-toplevel)/.cache/Mustang-CLI-$VERSION.jar}"
 mkdir -p "$(dirname "$JAR")"
 [ -s "$JAR" ] || curl -fsSL -o "$JAR" "https://repo1.maven.org/maven2/org/mustangproject/Mustang-CLI/$VERSION/Mustang-CLI-$VERSION.jar"
-echo "BOOKIE_TEST_MUSTANG=1 MUSTANG_JAR=$JAR bun test tests/lib/pdf/einvoice-validator.test.ts"
+echo "CLANKBOOK_TEST_MUSTANG=1 MUSTANG_JAR=$JAR bun test tests/lib/pdf/einvoice-validator.test.ts"

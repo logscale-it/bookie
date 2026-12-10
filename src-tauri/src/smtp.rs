@@ -1,5 +1,5 @@
 //! Invoice mail over the user's own SMTP server (local mode; in cloud mode
-//! bookie-server sends). `build` is pure; `send` does the network part and
+//! clankbook-server sends). `build` is pure; `send` does the network part and
 //! must run inside `run_blocking`. The password comes from the OS keyring
 //! (`smtp_send` in lib.rs) and never from JS.
 

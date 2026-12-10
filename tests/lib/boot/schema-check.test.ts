@@ -1,7 +1,7 @@
 /// <reference types="bun" />
 /**
  * OBS-3.b: tests for `parseMigrationOutOfDate`. The parser is the
- * load-bearing part of the boot check — if a `BookieError::MigrationOutOfDate`
+ * load-bearing part of the boot check — if a `ClankbookError::MigrationOutOfDate`
  * rejection isn't recognised, the recovery dialog never mounts and the user
  * sees a generic "boot failed" silently.
  *
@@ -31,7 +31,7 @@ describe("parseMigrationOutOfDate()", () => {
   });
 
   test("recognises the pre-PR-#159 unit-variant shape with no fields", () => {
-    // Until OBS-3.a (PR #159) lands on master, BookieError::MigrationOutOfDate
+    // Until OBS-3.a (PR #159) lands on master, ClankbookError::MigrationOutOfDate
     // is a unit variant and serialises as {"kind":"MigrationOutOfDate"}.
     // The parser must still recognise this so the dialog can mount; the
     // version numbers will simply be omitted from the body copy.
@@ -69,7 +69,7 @@ describe("parseMigrationOutOfDate()", () => {
     });
   });
 
-  test("returns null for other BookieError variants", () => {
+  test("returns null for other ClankbookError variants", () => {
     expect(parseMigrationOutOfDate({ kind: "S3CredsInvalid" })).toBeNull();
     expect(
       parseMigrationOutOfDate({ kind: "IoError", message: "x" }),

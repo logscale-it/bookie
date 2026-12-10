@@ -21,7 +21,7 @@ test("fetch failure sets net.offline and throws a friendly CloudError; a respons
   reply = () => { throw new TypeError("Failed to fetch"); };
   const err = await resource("customers").list().catch((e) => e);
   expect(err).toBeInstanceOf(CloudError);
-  expect(err.message).toBe("Keine Verbindung zum bookie Server");
+  expect(err.message).toBe("Keine Verbindung zum Clankbook Server");
   expect(net.offline).toBe(true);
   reply = () => ok([]);
   await resource("customers").list();

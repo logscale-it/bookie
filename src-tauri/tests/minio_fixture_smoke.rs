@@ -45,7 +45,7 @@ async fn minio_fixture_smoke() {
     // 3. Object round-trip: PUT then GET returns the same bytes.
     let client = minio.s3_client();
     let key = "smoke/round-trip.bin";
-    let payload = b"bookie-minio-fixture-smoke".to_vec();
+    let payload = b"clankbook-minio-fixture-smoke".to_vec();
 
     client
         .put_object(key, &payload, "application/octet-stream")

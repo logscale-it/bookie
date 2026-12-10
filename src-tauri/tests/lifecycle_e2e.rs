@@ -17,12 +17,12 @@
 //!   5. Attempt a forbidden mutation (`net_cents`) on the issued row;
 //!      assert the DAT-2.a immutability trigger fires with the
 //!      `invoice_immutable` SQLite error message — the wire contract
-//!      `BookieError::InvoiceImmutable` maps from in `src/lib.rs`.
+//!      `ClankbookError::InvoiceImmutable` maps from in `src/lib.rs`.
 //!   6. Record a payment (write `amount_cents` alongside legacy `amount`
 //!      so the audit trigger sees a fully-populated row).
 //!   7. Close the rusqlite connection, snapshot the live DB bytes,
 //!      compute the pre-backup SHA-256.
-//!   8. Upload the bytes to MinIO via the real `bookie_lib::s3` client plus
+//!   8. Upload the bytes to MinIO via the real `clankbook_lib::s3` client plus
 //!      a `<key>.sha256` sidecar — same shape REL-1.a/REL-1.c demand.
 //!   9. Wipe the DB file (and the WAL/SHM siblings, mirroring the
 //!      production restore which also clears them).
@@ -424,7 +424,7 @@ async fn lifecycle_e2e_full_round_trip() {
     // Step 0: workspace + ephemeral MinIO container.
     // -----------------------------------------------------------------
     let work = fresh_workdir();
-    let db_path = work.join("bookie.db");
+    let db_path = work.join("clankbook.db");
     eprintln!("workdir = {}", work.display());
 
     let minio = fixtures::minio::MinioFixture::start().await;
@@ -575,7 +575,7 @@ async fn lifecycle_e2e_full_round_trip() {
     // -----------------------------------------------------------------
     // PRAGMA wal_checkpoint(TRUNCATE) is the strong-flush primitive: it
     // commits the WAL into the main file AND truncates the WAL to 0.
-    // After this, the live `bookie.db` file holds the canonical bytes
+    // After this, the live `clankbook.db` file holds the canonical bytes
     // and the WAL/SHM are inert.
     conn.execute_batch("PRAGMA wal_checkpoint(TRUNCATE);")
         .expect("truncate WAL into main DB");

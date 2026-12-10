@@ -10,7 +10,7 @@ Audit (ohne Java); Abschnitt 2 und 4 sind aktualisiert und mit Mustangproject/ve
 | CII-XML-Erzeugung | `src/lib/pdf/invoice-xml.ts` (`renderInvoiceXml`, ab Z. 185) | Handgeschriebener Emitter, ZUGFeRD/Factur-X **BASIC** (`urn:cen.eu:en16931:2017#compliant#urn:factur-x.eu:1p0:basic`, Z. 119-123) und XRechnung 3.0 CII (`...#urn:xeinkauf.de:kosit:xrechnung_3.0`). Nur CII, kein UBL. |
 | PDF/A-3-Hülle | `src/lib/pdf/invoice-pdf-a3.ts` (`createInvoicePdfA3`, Z. 103) | pdf-lib, bettet XML als `factur-x.xml` / `xrechnung.xml` ein (Z. 61-64, 135), `AFRelationship.Alternative`, XMP mit `pdfaid` 3B und `fx:`-Block, sRGB-OutputIntent ohne ICC. |
 | Einstellung | `src-tauri/migrations/0024/01_einvoice_format.sql`, `src-tauri/src/lib.rs:1171` | `einvoice_format` (plain/zugferd/xrechnung) in Organisationseinstellungen; UI `src/routes/einstellungen/organisation/+page.svelte`. |
-| Tests | `tests/lib/pdf/invoice-xml.test.ts`, `invoice-pdf-a3.test.ts`, `einvoice-validator.test.ts` | Struktur- und Feldtests; Mustang-Validierung nur mit `BOOKIE_TEST_MUSTANG=1` + Java (Z. 3 der Datei), hier übersprungen. |
+| Tests | `tests/lib/pdf/invoice-xml.test.ts`, `invoice-pdf-a3.test.ts`, `einvoice-validator.test.ts` | Struktur- und Feldtests; Mustang-Validierung nur mit `CLANKBOOK_TEST_MUSTANG=1` + Java (Z. 3 der Datei), hier übersprungen. |
 | Empfang (neu) | `src/lib/einvoice/` (`parse.ts`, `xml.ts`, `pdf.ts`, `types.ts`, `index.ts`), `src/common/EInvoicePreview.svelte` | UBL-Invoice/CreditNote und CII lesen, XML aus ZUGFeRD/Factur-X-PDF ziehen. Siehe Abschnitt 3. |
 | GoBD | `src-tauri/src/gobd.rs` | GoBD-Export (ZIP/CSV, Audit-Log). Enthält **keine** E-Rechnungs-Logik (kein Treffer für XRechnung/ZUGFeRD/CII/UBL). |
 | Eingehende Rechnungen | `src/routes/eingehende-rechnungen/+page.svelte` | Vorher: nur manuelle Erfassung + Dateianhang (PDF/Bild), kein XML-Import. Jetzt: Erkennung und Vorschau (Z. ~33-34, 430-437), Original wird unverändert gespeichert (`writeLocalAttachment` / `uploadFile` nutzen `file.arrayBuffer()`). |
@@ -25,7 +25,7 @@ Die S3-Ablage nutzt bei ZUGFeRD das Hybrid-PDF, bei XRechnung weiterhin das opti
 
 **Geprüft mit Mustangproject 2.16.3** (XSD, EN-16931- und XRechnung-Schematron, veraPDF PDF/A-3B): ZUGFeRD
 (Standardfall, Mischfall 19 %/0 % mit Steuernummer statt USt-IdNr.) und XRechnung ohne Befund
-(`BOOKIE_TEST_MUSTANG=1`, siehe `scripts/fetch-mustang.sh`). Der KoSIT-Validator selbst wurde nicht separat ausgeführt.
+(`CLANKBOOK_TEST_MUSTANG=1`, siehe `scripts/fetch-mustang.sh`). Der KoSIT-Validator selbst wurde nicht separat ausgeführt.
 
 ## 3. Empfang (5.2) - Entscheidung
 

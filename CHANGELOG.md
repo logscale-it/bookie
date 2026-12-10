@@ -5,6 +5,11 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+- Renamed the application and repository from Bookie to **Clankbook** (bundle identifier `com.logscale.clankbook`,
+  database `clankbook.db`, default cloud server `https://clankbook.logscale-it.com`, MCP env vars `CLANKBOOK_URL` /
+  `CLANKBOOK_TOKEN`, new Clankbook app icon). Existing Bookie installs automatically migrate their data directory,
+  SQLite database, OS keyring entries, and browser storage settings on first start.
+
 ## [0.1.21] - 2026-12-06
 
 - bookie Cloud, AI agents (MCP): the MCP server is now also hosted by bookie Cloud at `/mcp`. An agent that can

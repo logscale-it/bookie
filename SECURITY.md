@@ -1,11 +1,11 @@
 # Security Policy
 
-Bookie handles financial data, so please report vulnerabilities **privately**.
+Clankbook handles financial data, so please report vulnerabilities **privately**.
 
 ## Reporting a vulnerability
 
 Use GitHub's private reporting: **Security → Report a vulnerability** on
-<https://github.com/logscale-it/bookie/security/advisories/new>.
+<https://github.com/logscale-it/clankbook/security/advisories/new>.
 
 Please do not open a public issue for security problems. Include the affected
 version, steps to reproduce, and the impact you see. You can expect a first

@@ -290,8 +290,8 @@ test("buildXmpMetadata declares pdfaid:part=3 and pdfaid:conformance=B", () => {
   const xmp = buildXmpMetadata({
     title: "RE-2026-001",
     author: "Mustermann GmbH",
-    producer: "Bookie (pdf-lib)",
-    creator: "Bookie",
+    producer: "Clankbook (pdf-lib)",
+    creator: "Clankbook",
     createDate: new Date("2026-05-10T00:00:00Z"),
     modifyDate: new Date("2026-05-10T00:00:00Z"),
     format: "zugferd",
@@ -304,8 +304,8 @@ test("buildXmpMetadata for zugferd emits Factur-X namespace tags", () => {
   const xmp = buildXmpMetadata({
     title: "RE-2026-001",
     author: "Mustermann GmbH",
-    producer: "Bookie (pdf-lib)",
-    creator: "Bookie",
+    producer: "Clankbook (pdf-lib)",
+    creator: "Clankbook",
     createDate: new Date("2026-05-10T00:00:00Z"),
     modifyDate: new Date("2026-05-10T00:00:00Z"),
     format: "zugferd",
@@ -325,8 +325,8 @@ test("buildXmpMetadata for xrechnung tags filename + conformance differently", (
   const xmp = buildXmpMetadata({
     title: "RE-2026-001",
     author: "Mustermann GmbH",
-    producer: "Bookie (pdf-lib)",
-    creator: "Bookie",
+    producer: "Clankbook (pdf-lib)",
+    creator: "Clankbook",
     createDate: new Date("2026-05-10T00:00:00Z"),
     modifyDate: new Date("2026-05-10T00:00:00Z"),
     format: "xrechnung",
@@ -342,8 +342,8 @@ test("buildXmpMetadata XML-escapes user-controlled fields", () => {
   const xmp = buildXmpMetadata({
     title: "RE & 2026 <001>",
     author: '"Müller & Co"',
-    producer: "Bookie (pdf-lib)",
-    creator: "Bookie",
+    producer: "Clankbook (pdf-lib)",
+    creator: "Clankbook",
     createDate: new Date("2026-05-10T00:00:00Z"),
     modifyDate: new Date("2026-05-10T00:00:00Z"),
     format: "zugferd",
@@ -383,8 +383,8 @@ test("Info dict carries Producer, Creator, and a Title matching the invoice numb
   const out = await createInvoicePdfA3({ pdfData, xmlData, format: "zugferd" });
   const { PDFDocument } = await import("pdf-lib");
   const doc = await PDFDocument.load(out, { updateMetadata: false });
-  expect(doc.getProducer()).toBe("Bookie (pdf-lib)");
-  expect(doc.getCreator()).toBe("Bookie");
+  expect(doc.getProducer()).toBe("Clankbook (pdf-lib)");
+  expect(doc.getCreator()).toBe("Clankbook");
   expect(doc.getTitle()).toBe("RE-2026-001");
 });
 

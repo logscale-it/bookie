@@ -5,8 +5,10 @@
 
 import { invoke } from "@tauri-apps/api/core";
 import { api, cloud } from "./cloud";
+import { getStorageItem, removeStorageItem } from "./storage";
 
-const KEY = "bookie.ai";
+const KEY = "clankbook.ai";
+const LEGACY_KEY = "bookie.ai";
 
 export type AiProvider =
   "anthropic" | "openai" | "gemini" | "mistral" | "ollama";
@@ -52,7 +54,7 @@ export const PROVIDERS: Record<
 /** Saved config, or null when the feature was never set up / switched off. */
 export function aiConfig(): AiConfig | null {
   try {
-    const c = JSON.parse(localStorage.getItem(KEY) ?? "null");
+    const c = JSON.parse(getStorageItem(KEY, LEGACY_KEY) ?? "null");
     return c && c.provider in PROVIDERS ? c : null;
   } catch {
     return null;
@@ -61,7 +63,7 @@ export function aiConfig(): AiConfig | null {
 
 export function saveAiConfig(c: AiConfig | null): void {
   if (c) localStorage.setItem(KEY, JSON.stringify(c));
-  else localStorage.removeItem(KEY);
+  else removeStorageItem(KEY, LEGACY_KEY);
 }
 
 export const hasAiKey = () => invoke<boolean>("has_ai_key");
@@ -117,7 +119,7 @@ export async function extractInvoice(
     new Uint8Array(await file.arrayBuffer()),
     {
       headers: {
-        "x-bookie-args": encodeURIComponent(
+        "x-clankbook-args": encodeURIComponent(
           JSON.stringify({ ...c, mimeType: file.type || "application/pdf" }),
         ),
       },
@@ -146,7 +148,7 @@ export const aiUsage = () => api<AiUsage>("/api/ai/usage");
 export const completeCloud = (messages: ChatMessage[]) =>
   api<{ text: string; used: number; limit: number }>("/api/ai/chat", "POST", { messages });
 
-/** Cloud mode: bookie-server reads the receipt (Mistral OCR), no own key or config needed. */
+/** Cloud mode: clankbook-server reads the receipt (Mistral OCR), no own key or config needed. */
 export async function extractInvoiceCloud(file: File): Promise<Extracted> {
   const x = await api<Record<string, unknown>>(
     "/api/incoming-invoices/extract",

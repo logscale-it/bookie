@@ -1,6 +1,6 @@
 <script lang="ts">
 	// Cloud: who changed what on an invoice, its items and payments
-	// (bookie-server GET /api/invoices/:id/audit, append-only invoice_audit).
+	// (clankbook-server GET /api/invoices/:id/audit, append-only invoice_audit).
 	import { api } from '$lib/cloud';
 	import { messageForUnknown } from '$lib/shared/errors';
 	import { getLocaleFormatting, t } from '$lib/i18n';

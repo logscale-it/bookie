@@ -29,7 +29,7 @@ export default {
     placeholder: "Ask about the numbers here…",
     quota: "{used} / {limit} this month",
     unavailableTitle: "Assistant not available",
-    unavailableHint: "The assistant is not enabled for your bookie Cloud account yet.",
+    unavailableHint: "The assistant is not enabled for your Clankbook Cloud account yet.",
     send: "Send",
     emptyTitle: "Ask about what you see",
     emptyHint: "The assistant reads this page's numbers and works them out for you. It changes nothing.",
@@ -72,7 +72,7 @@ export default {
   },
   update: {
     title: "Update available",
-    body: "Bookie {version} is available. Unsaved input will be lost on restart.",
+    body: "Clankbook {version} is available. Unsaved input will be lost on restart.",
     later: "Later",
     install: "Install now",
     failed: "Installation failed: {error}",
@@ -425,7 +425,7 @@ export default {
     mailLimit: "Daily limit for invoice emails reached, try again tomorrow.",
     mailNotConfigured: "No SMTP server set up (Settings → Email).",
     mailCloudNote:
-      "Sent through bookie on behalf of your company. Replies and a copy go to the company's email address.",
+      "Sent through Clankbook on behalf of your company. Replies and a copy go to the company's email address.",
     mailLocalNote:
       "Sent through your SMTP server. A copy goes to the sender address.",
     mailTrialNote:
@@ -611,7 +611,7 @@ export default {
   },
   cloudSettings: {
     intro:
-      "Signed in, bookie stores company, customers, projects and time on the server so your team can work on them together. The other areas follow; until then they are locked in cloud mode. Your local data stays unchanged on this device and is back after signing out.",
+      "Signed in, Clankbook stores company, customers, projects and time on the server so your team can work on them together. The other areas follow; until then they are locked in cloud mode. Your local data stays unchanged on this device and is back after signing out.",
     keyringError:
       "Keychain not reachable: session not loaded, please sign in again.",
     resetSent:
@@ -726,7 +726,7 @@ export default {
   apiTokens: {
     title: "API tokens for AI agents (MCP)",
     pitch:
-      "With a token an AI agent (e.g. Claude Code) can record and search incoming invoices including the receipt and create and edit companies through the bookie MCP server, and export the DATEV posting batch (Buchungsstapel) of a month, quarter or year if you may see the reports. Nothing else: no deleting, no creating or changing outgoing invoices, no settings. The token acts with your rights in this company. Changing your password or 2FA revokes all tokens.",
+      "With a token an AI agent (e.g. Claude Code) can record and search incoming invoices including the receipt and create and edit companies through the Clankbook MCP server, and export the DATEV posting batch (Buchungsstapel) of a month, quarter or year if you may see the reports. Nothing else: no deleting, no creating or changing outgoing invoices, no settings. The token acts with your rights in this company. Changing your password or 2FA revokes all tokens.",
     name: "Token name",
     create: "Create token",
     revoke: "Revoke",
@@ -739,7 +739,7 @@ export default {
   inbox: {
     title: "Inbox folder",
     hint:
-      "Drop receipts (PDF, image, e-invoice XML) into this folder. While bookie is open they are read every few minutes, booked as open invoices for review and moved to the subfolder “verarbeitet”. Invoices already booked go to “doppelt”, unreadable ones to “fehler”.",
+      "Drop receipts (PDF, image, e-invoice XML) into this folder. While Clankbook is open they are read every few minutes, booked as open invoices for review and moved to the subfolder “verarbeitet”. Invoices already booked go to “doppelt”, unreadable ones to “fehler”.",
     choose: "Choose folder",
     change: "Change folder",
     remove: "Remove folder",
@@ -754,7 +754,7 @@ export default {
     notEInvoice: "XML is not an e-invoice",
   },
   bootDiagnostics: {
-    title: "Bookie cannot start",
+    title: "Clankbook cannot start",
     intro:
       "At least one startup check failed. Fix the problems listed below and click “Check again”.",
     howToFix: "How do I fix this?",
@@ -784,11 +784,11 @@ export default {
   },
   migrationDialog: {
     title: "Database version does not match the app",
-    body: "The database on this device has a schema version this version of Bookie cannot use. For safety, no further actions run until the problem is fixed.",
+    body: "The database on this device has a schema version this version of Clankbook cannot use. For safety, no further actions run until the problem is fixed.",
     dbVersion: "Database version:",
     expectedVersion: "Expected version:",
     advice:
-      "Please restore a matching backup, or save the current app data and close Bookie before installing a compatible version.",
+      "Please restore a matching backup, or save the current app data and close Clankbook before installing a compatible version.",
     cancelled:
       "Saving cancelled. Please choose a location or restore a backup.",
     failed: "Saving failed: {message}",
@@ -827,9 +827,9 @@ export default {
   updatesSettings: {
     eyebrow: "Version",
     title: "Updates",
-    desc: "Bookie checks signed releases and installs them on request.",
+    desc: "Clankbook checks signed releases and installs them on request.",
     check: "Check for updates",
-    upToDate: "Bookie is up to date.",
+    upToDate: "Clankbook is up to date.",
     checkFailed: "Update check failed: {error}",
     downloading: "Downloading update …",
     installFailed: "Installation failed: {error}",
@@ -842,7 +842,7 @@ export default {
     intro:
       "When you upload an incoming invoice (PDF or image), the AI reads supplier, invoice number, date, net and VAT and prefills the form. Nothing is saved until you have checked it.",
     cloudNote:
-      "With bookie Cloud the server reads your receipts and answers the assistant's questions (Mistral, EU), no API key of your own needed. The settings here apply to local mode.",
+      "With Clankbook Cloud the server reads your receipts and answers the assistant's questions (Mistral, EU), no API key of your own needed. The settings here apply to local mode.",
     enable: "Enable AI capture",
     provider: "Provider",
     model: "Model",
@@ -860,7 +860,7 @@ export default {
   },
   smtpSettings: {
     title: "Send invoices by email (SMTP)",
-    desc: "Invoices go out straight from bookie through your own mailbox. Your email provider has the access details.",
+    desc: "Invoices go out straight from Clankbook through your own mailbox. Your email provider has the access details.",
     host: "SMTP server",
     port: "Port",
     security: "Encryption",
@@ -874,8 +874,8 @@ export default {
     saved: "Email settings saved.",
     test: "Save and send test email",
     testSent: "Test email sent to {to}.",
-    testSubject: "bookie test email",
-    testText: "Sending email from bookie works.",
+    testSubject: "Clankbook test email",
+    testText: "Sending email from Clankbook works.",
   },
   teamPage: {
     teaser1:
@@ -964,7 +964,7 @@ export default {
     remove: "Remove",
     removeAria: "Remove {name}",
     removed: "Member removed.",
-    cloudOnly: "Team management is only available with bookie Cloud.",
+    cloudOnly: "Team management is only available with Clankbook Cloud.",
     seatsEyebrow: "Subscription",
     seatsTitle: "Seats",
     seatOne: "{count} seat",
@@ -972,7 +972,7 @@ export default {
     seatsRest:
       "in the subscription of {company}: {admins} admin, {members} members, {subs} subcontractors.",
     seatsInfo:
-      "Every member, including every subcontractor, is a paid seat in your subscription. When someone accepts an invitation or is removed, bookie adjusts the count automatically and bills pro rata. Open invitations ({pending}) cost nothing. Subscription and invoices:",
+      "Every member, including every subcontractor, is a paid seat in your subscription. When someone accepts an invitation or is removed, Clankbook adjusts the count automatically and bills pro rata. Open invitations ({pending}) cost nothing. Subscription and invoices:",
     seatsLink: "Settings → Account & subscription",
     hoursEyebrow: "Time",
     hoursTitle: "Hours & approvals",
@@ -1019,7 +1019,7 @@ export default {
     rejectedOf: "Leave of {name} rejected.",
     deleted: "Leave {span} deleted.",
     teaser1:
-      "Employees request leave right in bookie, workdays are counted automatically",
+      "Employees request leave right in Clankbook, workdays are counted automatically",
     teaser2: "You approve or reject with a reason, everyone gets an email",
     teaser3: "Overlaps in the team visible at once",
     eyebrow: "Absence",
@@ -1077,13 +1077,13 @@ export default {
     Unknown: "Unknown error: {message}",
   },
   cloudErrors: {
-    unpaid: "No active bookie Cloud subscription for this company",
+    unpaid: "No active Clankbook Cloud subscription for this company",
     forbidden: "No permission for this area",
     conflict: "Changed by someone else in the meantime",
-    offline: "No connection to the bookie server",
+    offline: "No connection to the Clankbook server",
     sessionExpired: "Session expired, please sign in again",
     reload: "Reload",
-    notSignedIn: "Not signed in to bookie Cloud",
+    notSignedIn: "Not signed in to Clankbook Cloud",
     quotaExceeded: "This month's quota is used up, it starts over on the 1st.",
     tooManyRequests: "Too many requests, please wait a moment",
     aiFailed: "The assistant did not answer just now, please try again",
@@ -1102,7 +1102,7 @@ export default {
     stornoNoStorno: "A cancellation invoice cannot be cancelled",
     alreadyStorno: "Invoice is already cancelled",
     fromTimeCloudOnly:
-      "Invoices from time entries are only available in bookie Cloud",
+      "Invoices from time entries are only available in Clankbook Cloud",
     receiptDownloadFailed: "Receipt download failed: {status}",
   },
   access: {
@@ -1366,7 +1366,7 @@ export default {
     einvoiceFormatZugferd: "ZUGFeRD (hybrid PDF with embedded XML)",
     einvoiceFormatXrechnung: "XRechnung (XML only)",
     einvoiceFormatDeWarning:
-      "Note: Germany is phasing in mandatory e-invoicing for B2B. Choose ZUGFeRD so Bookie creates invoices with embedded structured data (EN 16931). Please check the deadlines with your tax adviser.",
+      "Note: Germany is phasing in mandatory e-invoicing for B2B. Choose ZUGFeRD so Clankbook creates invoices with embedded structured data (EN 16931). Please check the deadlines with your tax adviser.",
     datevConsultantNumber: "DATEV consultant number",
     datevClientNumber: "DATEV client number",
     datevSkr: "DATEV chart of accounts (SKR)",
@@ -1399,7 +1399,7 @@ export default {
     gobdFromYear: "From year",
     cloudExportTitle: "Cloud export",
     cloudExportDesc:
-      "Saves all data of the cloud company (bookie-export.json) and every receipt into a folder. Works without an active subscription. Without one the company is deleted after 90 days; keep the export for 10 years (§ 147 AO).",
+      "Saves all data of the cloud company (clankbook-export.json) and every receipt into a folder. Works without an active subscription. Without one the company is deleted after 90 days; keep the export for 10 years (§ 147 AO).",
     cloudExport: "Choose folder and export",
     cloudExported: "Export saved ({n} receipts).",
     gobdToYear: "To year",

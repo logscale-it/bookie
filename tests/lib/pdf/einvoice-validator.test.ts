@@ -6,7 +6,7 @@
  *
  * The decomposition's verification (`api_check`) is:
  *   "cargo test --features e2e einvoice_validator exits 0"
- * Bookie's actual frontend test runner is Bun (see tests/README.md and
+ * Clankbook's actual frontend test runner is Bun (see tests/README.md and
  * PR #167/#173, which both deferred Mustangproject validation here);
  * the equivalent local invocation is `bun test einvoice-validator`.
  *
@@ -23,7 +23,7 @@
  *      seller/buyer VAT IDs) appear verbatim. This is the strongest
  *      check available without a JVM.
  *
- *   3. Mustangproject validation (gated on `BOOKIE_TEST_MUSTANG=1`) —
+ *   3. Mustangproject validation (gated on `CLANKBOOK_TEST_MUSTANG=1`) —
  *      spawn `java -jar $MUSTANG_JAR --action validate --source <file>`
  *      and assert exit 0 + the report does not contain `<summary
  *      status="invalid">`. The reviewer command in the PR description
@@ -42,7 +42,7 @@
  *
  *         curl -L -o /tmp/Mustang-CLI.jar \
  *           https://repo1.maven.org/maven2/org/mustangproject/library/2.16.3/library-2.16.3-shaded.jar
- *         BOOKIE_TEST_MUSTANG=1 MUSTANG_JAR=/tmp/Mustang-CLI.jar \
+ *         CLANKBOOK_TEST_MUSTANG=1 MUSTANG_JAR=/tmp/Mustang-CLI.jar \
  *           bun test tests/lib/pdf/einvoice-validator.test.ts
  *
  *     The validator XML report is archived to
@@ -170,7 +170,7 @@ const xmlData: InvoiceXmlData = {
 // ---------------------------------------------------------------------------
 
 const REPORT_DIR =
-  process.env.BOOKIE_VALIDATOR_REPORT_DIR ??
+  process.env.CLANKBOOK_VALIDATOR_REPORT_DIR ?? process.env.BOOKIE_VALIDATOR_REPORT_DIR ??
   join(process.cwd(), "target", "einvoice-validator-reports");
 
 function ensureReportDir(): string {
@@ -179,7 +179,7 @@ function ensureReportDir(): string {
 }
 
 function writeFixture(name: string, bytes: Uint8Array | string): string {
-  const dir = mkdtempSync(join(tmpdir(), "bookie-einvoice-"));
+  const dir = mkdtempSync(join(tmpdir(), "clankbook-einvoice-"));
   const path = join(dir, name);
   writeFileSync(path, bytes);
   return path;
@@ -317,7 +317,7 @@ describe("einvoice_validator field round-trip", () => {
 });
 
 // ---------------------------------------------------------------------------
-// Layer 3 — Mustangproject validator (gated on BOOKIE_TEST_MUSTANG=1).
+// Layer 3 — Mustangproject validator (gated on CLANKBOOK_TEST_MUSTANG=1).
 //
 // When opted in, this layer is the source of truth for COMP-3.d. When not
 // opted in, it logs a single skip line and the suite still passes — the
@@ -364,12 +364,12 @@ function runMustangValidator(args: {
   };
 }
 
-const mustangEnabled = process.env.BOOKIE_TEST_MUSTANG === "1";
+const mustangEnabled = process.env.CLANKBOOK_TEST_MUSTANG === "1";
 const mustangJar = process.env.MUSTANG_JAR ?? "";
 
 describe("einvoice_validator mustang", () => {
   if (!mustangEnabled || !mustangJar) {
-    test.skip("Mustangproject validator (set BOOKIE_TEST_MUSTANG=1 and MUSTANG_JAR=<path> to enable)", () => {
+    test.skip("Mustangproject validator (set CLANKBOOK_TEST_MUSTANG=1 and MUSTANG_JAR=<path> to enable)", () => {
       // intentional skip body — see test description.
     });
     return;

@@ -123,12 +123,12 @@ jobs:
           mkdir out
           find dist -type f -exec cp {} out/ \;
           # Release names (as tauri-action used): the macOS updater bundle carries the arch.
-          mv out/bookie.app.tar.gz out/bookie_aarch64.app.tar.gz
-          mv out/bookie.app.tar.gz.sig out/bookie_aarch64.app.tar.gz.sig
+          mv out/clankbook.app.tar.gz out/clankbook_aarch64.app.tar.gz
+          mv out/clankbook.app.tar.gz.sig out/clankbook_aarch64.app.tar.gz.sig
           # Version-free copies, so the website can link releases/latest/download/<name>.
-          cp "out/bookie_${ver}_aarch64.dmg" out/bookie_aarch64.dmg
-          cp "out/bookie_${ver}_x64_en-US.msi" out/bookie_x64_en-US.msi
-          mac="bookie_aarch64.app.tar.gz" msi="bookie_${ver}_x64_en-US.msi" nsis="bookie_${ver}_x64-setup.exe"
+          cp "out/clankbook_${ver}_aarch64.dmg" out/clankbook_aarch64.dmg
+          cp "out/clankbook_${ver}_x64_en-US.msi" out/clankbook_x64_en-US.msi
+          mac="clankbook_aarch64.app.tar.gz" msi="clankbook_${ver}_x64_en-US.msi" nsis="clankbook_${ver}_x64-setup.exe"
           jq -n --arg v "$ver" --arg date "$(date -u +%Y-%m-%dT%H:%M:%SZ)" --arg base "$base" \
             --arg mac "$mac" --arg msi "$msi" --arg nsis "$nsis" \
             --rawfile macsig "out/$mac.sig" --rawfile msisig "out/$msi.sig" --rawfile nsissig "out/$nsis.sig" '
@@ -150,7 +150,7 @@ jobs:
           count="$(grep -c . <<<"$existing" || true)"
           if [ "$count" -eq 0 ]; then
             id="$(gh api -X POST "repos/$GITHUB_REPOSITORY/releases" \
-              -f tag_name="$TAG" -f name="Bookie $TAG" -F draft=true -F prerelease=false --jq .id)"
+              -f tag_name="$TAG" -f name="Clankbook $TAG" -F draft=true -F prerelease=false --jq .id)"
           elif [ "$count" -eq 1 ] && [ "${existing#* }" = "true" ]; then
             id="${existing% *}"
             echo "Reusing existing draft $id"

@@ -1,5 +1,5 @@
 name: Bug Report
-description: Report a bug in Bookie
+description: Report a bug in Clankbook
 labels: ["bug"]
 body:
   - type: textarea
@@ -53,7 +53,7 @@ body:
     id: version
     attributes:
       label: App Version
-      description: Which version of Bookie are you using?
+      description: Which version of Clankbook are you using?
       placeholder: "e.g. 0.1.0"
     validations:
       required: true

@@ -1,4 +1,4 @@
-// Cloud presence: who else of the active company has bookie open, and where,
+// Cloud presence: who else of the active company has Clankbook open, and where,
 // plus a revision of what the others changed (`rev`, server-side per grant).
 // <Presence /> starts the heartbeat (POST /api/presence every 15s and on route
 // change, paused while the window is hidden); the server forgets a member

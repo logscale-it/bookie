@@ -1,4 +1,4 @@
-# cargo-audit allowlist for the bookie Rust crate.
+# cargo-audit allowlist for the clankbook Rust crate.
 #
 # cargo-audit auto-discovers .cargo/audit.toml relative to its working
 # directory, so the CI job (`working-directory: src-tauri`) picks this file

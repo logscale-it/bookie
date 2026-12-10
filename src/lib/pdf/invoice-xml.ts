@@ -2,7 +2,7 @@
  * COMP-3.b: Cross-Industry Invoice (CII) XML emitter.
  *
  * Produces a UN/CEFACT CII XML document for one of two e-invoice flavours
- * Bookie supports today (selected via `settings_organization.einvoice_format`,
+ * Clankbook supports today (selected via `settings_organization.einvoice_format`,
  * see COMP-3.a):
  *
  *   - 'zugferd'   — ZUGFeRD 2.x **EN 16931** profile (Factur-X 1.0 "COMFORT")
@@ -34,7 +34,7 @@
  */
 export type XmlInvoiceFormat = "zugferd" | "xrechnung";
 
-/** UNTDID 5305 VAT category codes Bookie can emit. */
+/** UNTDID 5305 VAT category codes Clankbook can emit. */
 export type TaxCategory = "S" | "Z" | "E" | "AE" | "K" | "G" | "O";
 
 /** BT-120 default for 0 % lines. */
@@ -109,7 +109,7 @@ export interface InvoiceXmlData {
   /** Optional invoice notes — emitted as `IncludedNote/Content`. */
   notes?: string;
 
-  /** Seller / issuer (the Bookie operator). */
+  /** Seller / issuer (the Clankbook operator). */
   seller: {
     name: string;
     street: string;

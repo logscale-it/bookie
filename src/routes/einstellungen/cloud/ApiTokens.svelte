@@ -7,7 +7,7 @@
 	// API tokens for agents (mcp.ts in this repo): limited server-side to incoming
 	// invoices, companies and the DATEV export, bound to the active company, revocable here.
 	// The client script comes from the public repo; the server hands out no code.
-	const MCP_SCRIPT = 'https://raw.githubusercontent.com/logscale-it/bookie/master/mcp.ts';
+	const MCP_SCRIPT = 'https://raw.githubusercontent.com/logscale-it/clankbook/master/mcp.ts';
 	type Token = { id: number; name: string; created_at: string; last_used_at: string | null; token?: string };
 
 	let {
@@ -43,7 +43,7 @@
 	const day = (iso: string) => new Date(iso).toLocaleDateString(getLocaleFormatting());
 	const setup = $derived(
 		created &&
-			`curl -fsS -o bookie-mcp.ts ${MCP_SCRIPT}\nclaude mcp add bookie -e BOOKIE_URL=${url} -e BOOKIE_TOKEN=${created.token} -- bun "$PWD/bookie-mcp.ts"`
+			`curl -fsS -o clankbook-mcp.ts ${MCP_SCRIPT}\nclaude mcp add clankbook -e CLANKBOOK_URL=${url} -e CLANKBOOK_TOKEN=${created.token} -- bun "$PWD/clankbook-mcp.ts"`
 	);
 </script>
 

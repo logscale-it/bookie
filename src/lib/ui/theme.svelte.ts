@@ -3,7 +3,10 @@
 // localStorage; "system" tracks the OS preference live.
 export type Theme = "light" | "dark" | "system";
 
-const STORAGE_KEY = "bookie-theme";
+import { getStorageItem } from "../storage";
+
+const STORAGE_KEY = "clankbook-theme";
+const LEGACY_STORAGE_KEY = "bookie-theme";
 
 let _theme = $state<Theme>("system");
 
@@ -49,7 +52,7 @@ export const theme = {
   /** Call once on app start (client-side) to seed from storage + OS. */
   init(): void {
     if (typeof window === "undefined") return;
-    const stored = localStorage.getItem(STORAGE_KEY) as Theme | null;
+    const stored = getStorageItem(STORAGE_KEY, LEGACY_STORAGE_KEY) as Theme | null;
     _theme = stored ?? "system";
     apply(_theme);
     window

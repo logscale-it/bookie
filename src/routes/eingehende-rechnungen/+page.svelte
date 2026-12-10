@@ -7,7 +7,7 @@
 	import { open, save } from '@tauri-apps/plugin-dialog';
 	import { invoke } from '@tauri-apps/api/core';
 	import { writeBinaryFile } from '$lib/fs';
-	import { messageFor, messageForUnknown, parseBookieError } from '$lib/shared/errors';
+	import { messageFor, messageForUnknown, parseClankbookError } from '$lib/shared/errors';
 	import { aiConfig, extractInvoice, extractInvoiceCloud, type Extracted } from '$lib/ai';
 	import { can } from '$lib/session.svelte';
 	import { inbox, inboxAvailable, runInbox, setInboxDir } from '$lib/inbox.svelte';
@@ -388,7 +388,7 @@
 	}
 
 	// AI receipt extraction: prefill the form from an uploaded PDF/image. Cloud:
-	// via bookie-server; local: when configured (Einstellungen → KI). XML
+	// via clankbook-server; local: when configured (Einstellungen → KI). XML
 	// e-invoices go through EInvoicePreview.
 	$effect(() => {
 		const file = uploadFiles?.[0];
@@ -409,7 +409,7 @@
 				if (stale) return;
 				// Server without MISTRAL_API_KEY: no extraction offered, not an error.
 				if (e instanceof CloudError && e.code === 'ocr_not_configured') return void (aiStatus = '');
-				const err = parseBookieError(e);
+				const err = parseClankbookError(e);
 				aiStatus = `${t('incomingInvoices.aiError')}: ${err.kind === 'Unknown' ? err.message : messageFor(err)}`;
 			})
 			.finally(() => {

@@ -1,25 +1,25 @@
 /**
- * Frontend mirror of `BookieError` (defined in `src-tauri/src/lib.rs`).
+ * Frontend mirror of `ClankbookError` (defined in `src-tauri/src/lib.rs`).
  *
  * The Rust enum is serialized via `#[serde(tag = "kind")]`, which means every
  * variant — both unit and struct — is emitted as a JSON object with a `kind`
  * discriminant string. Struct variants additionally carry their fields
  * alongside `kind` (e.g. `{kind: "IoError", message: "..."}`).
  *
- * Tauri's command bridge resolves `Result<T, BookieError>::Err(e)` into a
- * rejected promise whose rejection value is the JSON-serialized `BookieError`.
+ * Tauri's command bridge resolves `Result<T, ClankbookError>::Err(e)` into a
+ * rejected promise whose rejection value is the JSON-serialized `ClankbookError`.
  * In TypeScript that surfaces as either:
  *   - the parsed object itself (modern Tauri),
  *   - or a string holding the JSON (older bridges / event channels).
- * `parseBookieError()` accepts either shape.
+ * `parseClankbookError()` accepts either shape.
  *
  * Keep this file in lock-step with the Rust enum: every variant added there
- * must appear in `BookieErrorKind`, `BookieError`, and `messageFor()`.
+ * must appear in `ClankbookErrorKind`, `ClankbookError`, and `messageFor()`.
  */
 
 import { t, tp } from "../i18n";
 
-export type BookieErrorKind =
+export type ClankbookErrorKind =
   | "S3CredsInvalid"
   | "S3Unreachable"
   | "S3BucketMissing"
@@ -33,8 +33,8 @@ export type BookieErrorKind =
   | "IoError"
   | "Unknown";
 
-/** Discriminated union mirroring the Rust `BookieError` enum. */
-export type BookieError =
+/** Discriminated union mirroring the Rust `ClankbookError` enum. */
+export type ClankbookError =
   | { kind: "S3CredsInvalid" }
   | { kind: "S3Unreachable" }
   | { kind: "S3BucketMissing" }
@@ -48,7 +48,7 @@ export type BookieError =
   | { kind: "IoError"; message: string }
   | { kind: "Unknown"; message: string };
 
-const ALL_KINDS: ReadonlySet<BookieErrorKind> = new Set([
+const ALL_KINDS: ReadonlySet<ClankbookErrorKind> = new Set([
   "S3CredsInvalid",
   "S3Unreachable",
   "S3BucketMissing",
@@ -63,41 +63,41 @@ const ALL_KINDS: ReadonlySet<BookieErrorKind> = new Set([
   "Unknown",
 ]);
 
-const STRUCT_KINDS: ReadonlySet<BookieErrorKind> = new Set([
+const STRUCT_KINDS: ReadonlySet<ClankbookErrorKind> = new Set([
   "IoError",
   "Unknown",
 ]);
 
 /**
- * Type guard for objects that look like a `BookieError`. Accepts only objects
+ * Type guard for objects that look like a `ClankbookError`. Accepts only objects
  * whose `kind` string matches a known variant; struct-variant kinds must
  * additionally carry a `message: string` field.
  */
-export function isBookieError(value: unknown): value is BookieError {
+export function isClankbookError(value: unknown): value is ClankbookError {
   if (value === null || typeof value !== "object") return false;
   const candidate = value as { kind?: unknown; message?: unknown };
   if (typeof candidate.kind !== "string") return false;
-  if (!ALL_KINDS.has(candidate.kind as BookieErrorKind)) return false;
-  if (STRUCT_KINDS.has(candidate.kind as BookieErrorKind)) {
+  if (!ALL_KINDS.has(candidate.kind as ClankbookErrorKind)) return false;
+  if (STRUCT_KINDS.has(candidate.kind as ClankbookErrorKind)) {
     return typeof candidate.message === "string";
   }
   return true;
 }
 
 /**
- * Parse an arbitrary rejection value into a `BookieError`. Accepts:
- *   - a `BookieError` object (returned as-is after validation),
- *   - a JSON string holding a serialized `BookieError`,
+ * Parse an arbitrary rejection value into a `ClankbookError`. Accepts:
+ *   - a `ClankbookError` object (returned as-is after validation),
+ *   - a JSON string holding a serialized `ClankbookError`,
  *   - any other shape (returned as `{kind: "Unknown", message: <stringified>}`).
  *
  * Never throws; the fallback ensures call sites can render *something*.
  */
-export function parseBookieError(value: unknown): BookieError {
-  if (isBookieError(value)) return value;
+export function parseClankbookError(value: unknown): ClankbookError {
+  if (isClankbookError(value)) return value;
   if (typeof value === "string") {
     try {
       const parsed: unknown = JSON.parse(value);
-      if (isBookieError(parsed)) return parsed;
+      if (isClankbookError(parsed)) return parsed;
     } catch {
       /* fall through to Unknown */
     }
@@ -114,11 +114,11 @@ export function parseBookieError(value: unknown): BookieError {
 }
 
 /**
- * Return a user-facing message (current locale) for a `BookieError`.
+ * Return a user-facing message (current locale) for a `ClankbookError`.
  * The settings page (and any other error-rendering site) should call this
  * instead of stringifying the raw rejection.
  */
-export function messageFor(err: BookieError): string {
+export function messageFor(err: ClankbookError): string {
   if (err.kind === "IoError" || err.kind === "Unknown") return tp(`errors.${err.kind}`, { message: err.message });
   return t(`errors.${err.kind}`);
 }
@@ -128,5 +128,5 @@ export function messageFor(err: BookieError): string {
  * `catch (err) { feedback = messageForUnknown(err); }` pattern.
  */
 export function messageForUnknown(value: unknown): string {
-  return messageFor(parseBookieError(value));
+  return messageFor(parseClankbookError(value));
 }

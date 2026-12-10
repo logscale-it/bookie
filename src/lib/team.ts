@@ -1,4 +1,4 @@
-// Cloud team management (bookie-server src/api/members.ts). Money goes over
+// Cloud team management (clankbook-server src/api/members.ts). Money goes over
 // the wire in cents; the UI works in euros.
 
 import { api } from "$lib/cloud";
@@ -6,7 +6,7 @@ import { getLocaleFormatting, t, tp } from "$lib/i18n";
 
 export type Role = "admin" | "member" | "subcontractor";
 
-// Must match Area in bookie-server src/types.ts.
+// Must match Area in clankbook-server src/types.ts.
 export const AREAS = [
   "invoices",
   "incoming_invoices",
@@ -232,7 +232,7 @@ export const linkProject = (sourceProjectId: number, projectId: number) =>
 export const unlinkProject = (sourceProjectId: number) =>
   api(`/api/project-links/${sourceProjectId}`, "DELETE");
 
-/** A vacation request (bookie-server src/api/leave.ts). Never for subcontractors. */
+/** A vacation request (clankbook-server src/api/leave.ts). Never for subcontractors. */
 export type LeaveRequest = {
   id: number;
   user_id: number;

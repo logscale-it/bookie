@@ -94,7 +94,7 @@ export async function updateCompany(
 
 export async function deleteCompany(id: number): Promise<void> {
   if (cloud())
-    throw new Error("Firmen in bookie Cloud werden über das Konto verwaltet");
+    throw new Error("Firmen in Clankbook Cloud werden über das Konto verwaltet");
   const db = await getDb();
   await db.execute("DELETE FROM companies WHERE id = $1", [id]);
 }

@@ -3,10 +3,10 @@
  *
  * Wraps the `schema_version_check` Tauri command (added by OBS-3.a, PR #159)
  * with a frontend-only narrowing layer that detects the
- * `BookieError::MigrationOutOfDate` rejection and surfaces it as a typed
+ * `ClankbookError::MigrationOutOfDate` rejection and surfaces it as a typed
  * shape the UI dialog can render.
  *
- * We deliberately avoid importing the cross-cutting `BookieError` mirror
+ * We deliberately avoid importing the cross-cutting `ClankbookError` mirror
  * (`src/lib/shared/errors.ts`, OBS-2.c, PR #153) for two reasons:
  *   1. PR #153 was authored before PR #159 changed `MigrationOutOfDate` from
  *      a unit variant to a struct variant carrying `{actual, expected}`. The
@@ -24,7 +24,7 @@ import { getDb } from "$lib/db/connection";
 
 /**
  * Narrow shape of the `MigrationOutOfDate` rejection. Matches the Rust
- * `BookieError::MigrationOutOfDate { actual, expected }` variant introduced
+ * `ClankbookError::MigrationOutOfDate { actual, expected }` variant introduced
  * by OBS-3.a (PR #159) when serialized via `#[serde(tag = "kind")]`.
  *
  * Rust contract (PR #159 `src-tauri/src/lib.rs`):
@@ -47,11 +47,11 @@ export type SchemaCheckResult =
 
 /**
  * Type guard: does this rejection look like
- * `BookieError::MigrationOutOfDate`? Accepts either the unit-variant shape
+ * `ClankbookError::MigrationOutOfDate`? Accepts either the unit-variant shape
  * (legacy / pre-PR-#159) or the struct-variant shape (post-PR-#159).
  *
  * Tauri's command bridge can deliver the rejection as a parsed object or as
- * a JSON string holding the serialized `BookieError`; we accept both.
+ * a JSON string holding the serialized `ClankbookError`; we accept both.
  */
 export function parseMigrationOutOfDate(
   value: unknown,

@@ -1,5 +1,5 @@
 name: Feature Request
-description: Suggest a new feature for Bookie
+description: Suggest a new feature for Clankbook
 labels: ["enhancement"]
 body:
   - type: textarea

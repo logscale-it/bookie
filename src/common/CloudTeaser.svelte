@@ -8,7 +8,7 @@
 	<span
 		class="inline-flex rounded-full bg-accent-500/10 px-2.5 py-0.5 text-[10px] font-medium uppercase tracking-[0.18em] text-accent-700 ring-1 ring-accent-600/15 dark:text-accent-300"
 	>
-		bookie Cloud
+		Clankbook Cloud
 	</span>
 	<h1 class="page-header">{title}</h1>
 	<ul class="list-disc space-y-1 pl-5 text-sm text-zinc-600 dark:text-zinc-300">

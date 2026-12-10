@@ -1,5 +1,5 @@
-// One-time move of the local SQLite data into a fresh, empty bookie Cloud
-// company (bookie-server POST /api/import). Reads the local file directly
+// One-time move of the local SQLite data into a fresh, empty Clankbook Cloud
+// company (clankbook-server POST /api/import). Reads the local file directly
 // (getLocalDb, also in cloud mode) and never writes to it. Local ids only link
 // rows inside the document; the server assigns new ones. Issued invoices go
 // over as stored (number, totals, issuer snapshot), the server does not

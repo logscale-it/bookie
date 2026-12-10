@@ -430,13 +430,13 @@
 		}
 	}
 
-	// --- Mail an issued invoice ($lib/mail: bookie-server in cloud mode, own SMTP server locally) ---
+	// --- Mail an issued invoice ($lib/mail: clankbook-server in cloud mode, own SMTP server locally) ---
 	let mailOpen = $state(false);
 	let mailTo = $state('');
 	let mailSubject = $state('');
 	let mailText = $state('');
 	let mailSending = $state(false);
-	// Cloud trial: the server sends its own fixed text (bookie-server invoices.ts SEND_ROUTE).
+	// Cloud trial: the server sends its own fixed text (clankbook-server invoices.ts SEND_ROUTE).
 	const mailFixed = $derived(!!cloud() && !!session.company?.trialEndsAt);
 
 	function openMail() {

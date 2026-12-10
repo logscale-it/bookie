@@ -28,7 +28,7 @@
  * ## PDF/A-3 conformance
  *
  * The output is validated against veraPDF (via Mustangproject) in
- * `tests/lib/pdf/einvoice-validator.test.ts` when `BOOKIE_TEST_MUSTANG=1`:
+ * `tests/lib/pdf/einvoice-validator.test.ts` when `CLANKBOOK_TEST_MUSTANG=1`:
  * fonts are embedded (Liberation Sans, subset), the OutputIntent carries a real
  * sRGB ICC profile, the XMP packet declares the `fx:` extension schema, and the
  * trailer has a file ID. No structure tagging (PDF/A-3**B**, not **A**).
@@ -42,8 +42,8 @@ import type { InvoiceXmlData, XmlInvoiceFormat } from "./invoice-xml";
 import { escapeXml, renderInvoiceXml } from "./invoice-xml";
 
 /** Producer/creator strings shown in the PDF Info dict and in XMP. */
-const PRODUCER = "Bookie (pdf-lib)";
-const CREATOR = "Bookie";
+const PRODUCER = "Clankbook (pdf-lib)";
+const CREATOR = "Clankbook";
 
 /**
  * The filename a ZUGFeRD/Factur-X consumer expects to find in the PDF's
@@ -270,7 +270,7 @@ export function buildXmpMetadata(params: {
 		</rdf:Description>`;
 
   return `<?xpacket begin="\u{FEFF}" id="W5M0MpCehiHzreSzNTczkc9d"?>
-<x:xmpmeta xmlns:x="adobe:ns:meta/" x:xmptk="Bookie XMP">
+<x:xmpmeta xmlns:x="adobe:ns:meta/" x:xmptk="Clankbook XMP">
 	<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
 		<rdf:Description rdf:about=""
 				xmlns:dc="http://purl.org/dc/elements/1.1/">

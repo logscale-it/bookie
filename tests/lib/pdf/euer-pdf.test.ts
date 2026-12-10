@@ -38,8 +38,8 @@ describe("createEuerPdf", () => {
       "Einnahmenüberschussrechnung nach § 4 Abs. 3 EStG",
     );
     expect(doc.getAuthor()).toBe("Test GmbH");
-    expect(doc.getCreator()).toBe("Bookie");
-    expect(doc.getProducer()).toBe("Bookie (pdf-lib)");
+    expect(doc.getCreator()).toBe("Clankbook");
+    expect(doc.getProducer()).toBe("Clankbook (pdf-lib)");
     expect(doc.getKeywords()).toContain("Einnahmenüberschussrechnung");
     expect(doc.getCreationDate()?.toISOString()).toBe(
       "2026-07-19T12:00:00.000Z",

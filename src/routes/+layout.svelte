@@ -350,7 +350,7 @@
 		class="flex h-screen w-screen flex-col items-center justify-center gap-5 bg-zinc-100 bg-[radial-gradient(ellipse_at_center,rgb(255_255_255/0.95),transparent_65%)] text-sm text-zinc-900 dark:bg-zinc-900 dark:bg-[radial-gradient(ellipse_at_center,rgb(255_255_255/0.05),transparent_65%)] dark:text-zinc-100"
 		data-testid="boot-loading"
 	>
-		<img src="/bookie.svg" alt="" class="breathe h-16 w-16 rounded-2xl shadow-float" />
+		<img src="/clankbook.svg" alt="" class="breathe h-16 w-16 rounded-2xl shadow-float" />
 		<span class="text-xs tracking-wide text-zinc-400">{t('common.loading')}</span>
 	</div>
 {:else if hasBlockingFailure(bootStatus)}
@@ -414,8 +414,8 @@
 				</details>
 			{:else}
 				<div class="mb-4 flex items-center gap-2.5 px-1">
-					<img src="/bookie.svg" alt="Bookie" class="h-8 w-8 rounded-lg shadow-soft" />
-					<span class="text-base font-semibold tracking-tight">Bookie</span>
+					<img src="/clankbook.svg" alt="Clankbook" class="h-8 w-8 rounded-lg shadow-soft" />
+					<span class="text-base font-semibold tracking-tight">Clankbook</span>
 				</div>
 			{/if}
 			<button

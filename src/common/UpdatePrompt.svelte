@@ -4,10 +4,12 @@
 	import { relaunch } from '@tauri-apps/plugin-process';
 	import { createLogger } from '$lib/logger';
 	import { t, tp } from '$lib/i18n';
+	import { getStorageItem } from '$lib/storage';
 	import Dialog from './Dialog.svelte';
 
 	const log = createLogger('updater');
-	const SKIP_KEY = 'bookie.update.skipped';
+	const SKIP_KEY = 'clankbook.update.skipped';
+	const LEGACY_SKIP_KEY = 'bookie.update.skipped';
 
 	let update = $state<Update | null>(null);
 	let busy = $state(false);
@@ -19,12 +21,7 @@
 		// Offline / GitHub unreachable / dev build: stay silent.
 		try {
 			const found = await check();
-			let skipped: string | null = null;
-			try {
-				skipped = localStorage.getItem(SKIP_KEY);
-			} catch {
-				// storage unavailable -> always prompt
-			}
+			const skipped = getStorageItem(SKIP_KEY, LEGACY_SKIP_KEY);
 			if (found && found.version !== skipped) update = found;
 		} catch (e) {
 			log.warn('Update check failed', e);

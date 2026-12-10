@@ -97,7 +97,7 @@ describe("formatCentsAsAmount", () => {
   });
 
   test("never uses a locale separator (CII demands period)", () => {
-    // Even though Bookie's UI uses German locale ('1.249,40 €'), CII
+    // Even though Clankbook's UI uses German locale ('1.249,40 €'), CII
     // Amount nodes are decimal with a period. Catch a regression that
     // accidentally runs the value through Intl.NumberFormat.
     const out = formatCentsAsAmount(124940);

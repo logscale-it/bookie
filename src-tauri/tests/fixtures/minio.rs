@@ -6,7 +6,7 @@
 //!
 //! # Why a real MinIO and not a pure-Rust mock
 //!
-//! The production code path uses the real `bookie_lib::s3` client, which
+//! The production code path uses the real `clankbook_lib::s3` client, which
 //! performs V4 signing and path-style routing. A real MinIO container
 //! exercises the same wire format the production app talks to, so we catch
 //! issues that an in-process mock (which typically only matches a curated
@@ -42,7 +42,7 @@
 
 use std::time::Duration;
 
-use bookie_lib::s3::S3Client;
+use clankbook_lib::s3::S3Client;
 use testcontainers::{runners::AsyncRunner, ContainerAsync, ImageExt};
 use testcontainers_modules::minio::MinIO;
 
@@ -59,7 +59,7 @@ pub const REGION: &str = "us-east-1";
 /// Default bucket name created by [`MinioFixture::ensure_bucket`]. Tests that
 /// need isolation between runs should still scope object keys with a unique
 /// prefix (e.g. a nanosecond timestamp).
-pub const DEFAULT_BUCKET: &str = "bookie-test";
+pub const DEFAULT_BUCKET: &str = "clankbook-test";
 
 /// Handle to a running ephemeral MinIO container.
 ///
@@ -136,7 +136,7 @@ impl MinioFixture {
         SECRET_KEY
     }
 
-    /// Build the production `bookie_lib::s3::S3Client` wired to the fixture
+    /// Build the production `clankbook_lib::s3::S3Client` wired to the fixture
     /// (custom endpoint → path-style addressing, exactly like
     /// `S3Config::build_client`).
     pub fn s3_client(&self) -> S3Client {

@@ -64,7 +64,7 @@ export async function sendChat(question: string): Promise<boolean> {
       aiUsage()
         .then((u) => (chat.quota = { used: u.used, limit: u.limit }))
         .catch(() => {});
-    // Rust rejects with a BookieError object, not an Error: String(e) would show "[object Object]".
+    // Rust rejects with a ClankbookError object, not an Error: String(e) would show "[object Object]".
     chat.error = e instanceof Error ? e.message : messageForUnknown(e);
     return false;
   } finally {

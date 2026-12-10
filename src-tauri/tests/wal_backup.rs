@@ -1,19 +1,19 @@
 //! PERF-4 (#275): with WAL enabled, a backup must include rows that are still
 //! only in `-wal` (no checkpoint yet), and restoring it round-trips them.
 
-use bookie_lib::{enable_wal, snapshot_db, wal_shm_sibling_paths};
+use clankbook_lib::{enable_wal, snapshot_db, wal_shm_sibling_paths};
 use rusqlite::Connection;
 
 #[test]
 fn backup_after_wal_write_contains_latest_rows() {
     let dir = std::env::temp_dir().join(format!(
-        "bookie-wal-backup-{}",
+        "clankbook-wal-backup-{}",
         std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
             .unwrap()
             .as_nanos()
     ));
-    let db = dir.join("bookie.db");
+    let db = dir.join("clankbook.db");
     enable_wal(&db).unwrap();
 
     // Live writer connection stays open, so nothing is checkpointed.

@@ -25,14 +25,15 @@ use tracing_subscriber::{
     Layer,
 };
 
-const DB_URL: &str = "sqlite:bookie.db";
-const KEYRING_SERVICE: &str = "com.logscale.bookie";
+const DB_URL: &str = "sqlite:clankbook.db";
+const LEGACY_DB_FILE: &str = "bookie.db";
+const KEYRING_SERVICE: &str = "com.logscale.clankbook";
 const KEYRING_USER: &str = "s3_credentials";
-/// Bundle identifier and keyring service up to v0.1.7. Its data dirs and
-/// keyring entries move over once at boot (`legacy_id_plugin`).
-const LEGACY_ID: &str = "com.ranelkarimov.bookie";
+/// Bundle identifiers and keyring services of previous releases (newest first).
+/// Their data dirs and keyring entries move over once at boot (`legacy_id_plugin`).
+const LEGACY_IDS: &[&str] = &["com.logscale.bookie", "com.ranelkarimov.bookie"];
 
-/// OBS-3.a: highest migration version this build of Bookie expects in
+/// OBS-3.a: highest migration version this build of Clankbook expects in
 /// `_sqlx_migrations`. Must match the highest `NNNN` directory under
 /// `src-tauri/migrations/` at compile time. Bumped in lock-step with new
 /// migrations so a binary refuses to run against a DB it can neither
@@ -46,7 +47,7 @@ const LEGACY_ID: &str = "com.ranelkarimov.bookie";
 /// `app_migrations()`.
 pub const EXPECTED_SCHEMA_VERSION: i64 = 34;
 
-/// Typed error enum for all Bookie backend operations.
+/// Typed error enum for all Clankbook backend operations.
 ///
 /// Serialises with `serde(tag = "kind")` so unit variants produce
 /// `{"kind":"VariantName"}` and struct variants produce
@@ -57,7 +58,7 @@ pub const EXPECTED_SCHEMA_VERSION: i64 = 34;
 /// They are therefore realised as struct variants with a single `message` field.
 #[derive(Debug, serde::Serialize, serde::Deserialize)]
 #[serde(tag = "kind")]
-pub enum BookieError {
+pub enum ClankbookError {
     S3CredsInvalid,
     S3Unreachable,
     S3BucketMissing,
@@ -85,37 +86,37 @@ pub enum BookieError {
     },
 }
 
-impl std::fmt::Display for BookieError {
+impl std::fmt::Display for ClankbookError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            BookieError::S3CredsInvalid => write!(f, "S3 credentials are invalid"),
-            BookieError::S3Unreachable => write!(f, "S3 endpoint is unreachable"),
-            BookieError::S3BucketMissing => write!(f, "S3 bucket does not exist"),
-            BookieError::S3EndpointInvalid => write!(f, "S3 endpoint URL is invalid"),
-            BookieError::BackupCorrupt => write!(f, "Backup file is corrupt"),
-            BookieError::BackupSidecarMismatch => write!(f, "Backup sidecar checksum mismatch"),
-            BookieError::BackupSidecarMissing => write!(f, "Backup sidecar (.sha256) not found"),
-            BookieError::KeyringUnavailable => write!(f, "OS keyring is unavailable"),
-            BookieError::MigrationOutOfDate { actual, expected } => write!(
+            ClankbookError::S3CredsInvalid => write!(f, "S3 credentials are invalid"),
+            ClankbookError::S3Unreachable => write!(f, "S3 endpoint is unreachable"),
+            ClankbookError::S3BucketMissing => write!(f, "S3 bucket does not exist"),
+            ClankbookError::S3EndpointInvalid => write!(f, "S3 endpoint URL is invalid"),
+            ClankbookError::BackupCorrupt => write!(f, "Backup file is corrupt"),
+            ClankbookError::BackupSidecarMismatch => write!(f, "Backup sidecar checksum mismatch"),
+            ClankbookError::BackupSidecarMissing => write!(f, "Backup sidecar (.sha256) not found"),
+            ClankbookError::KeyringUnavailable => write!(f, "OS keyring is unavailable"),
+            ClankbookError::MigrationOutOfDate { actual, expected } => write!(
                 f,
                 "Database schema version {actual} does not match expected {expected}",
             ),
-            BookieError::InvoiceImmutable => write!(f, "Invoice cannot be modified"),
-            BookieError::IoError { message } => write!(f, "I/O error: {message}"),
-            BookieError::Unknown { message } => write!(f, "Unknown error: {message}"),
+            ClankbookError::InvoiceImmutable => write!(f, "Invoice cannot be modified"),
+            ClankbookError::IoError { message } => write!(f, "I/O error: {message}"),
+            ClankbookError::Unknown { message } => write!(f, "Unknown error: {message}"),
         }
     }
 }
 
-impl From<std::io::Error> for BookieError {
+impl From<std::io::Error> for ClankbookError {
     fn from(e: std::io::Error) -> Self {
-        BookieError::IoError {
+        ClankbookError::IoError {
             message: e.to_string(),
         }
     }
 }
 
-impl From<keyring_core::error::Error> for BookieError {
+impl From<keyring_core::error::Error> for ClankbookError {
     fn from(_e: keyring_core::error::Error) -> Self {
         // The keyring crate surfaces every backend failure (DBus down, no
         // Secret Service, locked KWallet, ...) through this error type. From
@@ -124,55 +125,55 @@ impl From<keyring_core::error::Error> for BookieError {
         // signals. `keyring_core::error::Error::NoEntry` is a logical "absent" rather
         // than an availability failure, so call sites that care match on it
         // explicitly before falling through to `?` / this impl.
-        BookieError::KeyringUnavailable
+        ClankbookError::KeyringUnavailable
     }
 }
 
-impl From<serde_json::Error> for BookieError {
+impl From<serde_json::Error> for ClankbookError {
     fn from(e: serde_json::Error) -> Self {
-        BookieError::Unknown {
+        ClankbookError::Unknown {
             message: format!("Serialization error: {e}"),
         }
     }
 }
 
 #[cfg(test)]
-mod bookie_error_tests {
-    use super::BookieError;
+mod clankbook_error_tests {
+    use super::ClankbookError;
 
     #[test]
     fn unit_variant_serialises_to_kind_only() {
-        let s = serde_json::to_string(&BookieError::S3CredsInvalid).unwrap();
+        let s = serde_json::to_string(&ClankbookError::S3CredsInvalid).unwrap();
         assert_eq!(s, r#"{"kind":"S3CredsInvalid"}"#);
     }
 
     #[test]
     fn unit_variant_round_trips() {
-        let original = BookieError::S3CredsInvalid;
+        let original = ClankbookError::S3CredsInvalid;
         let json = serde_json::to_string(&original).unwrap();
-        let parsed: BookieError = serde_json::from_str(&json).unwrap();
+        let parsed: ClankbookError = serde_json::from_str(&json).unwrap();
         // Verify discriminant round-trips by re-serialising
         assert_eq!(serde_json::to_string(&parsed).unwrap(), json);
     }
 
     #[test]
     fn struct_variant_round_trips() {
-        let original = BookieError::IoError {
+        let original = ClankbookError::IoError {
             message: "file not found".to_string(),
         };
         let json = serde_json::to_string(&original).unwrap();
         assert!(json.contains(r#""kind":"IoError""#));
         assert!(json.contains(r#""message":"file not found""#));
-        let parsed: BookieError = serde_json::from_str(&json).unwrap();
+        let parsed: ClankbookError = serde_json::from_str(&json).unwrap();
         assert_eq!(serde_json::to_string(&parsed).unwrap(), json);
     }
 
     #[test]
     fn from_io_error_maps_to_io_error_variant() {
         let io_err = std::io::Error::new(std::io::ErrorKind::NotFound, "no such file");
-        let bookie_err = BookieError::from(io_err);
-        match bookie_err {
-            BookieError::IoError { message } => assert!(message.contains("no such file")),
+        let clankbook_err = ClankbookError::from(io_err);
+        match clankbook_err {
+            ClankbookError::IoError { message } => assert!(message.contains("no such file")),
             other => panic!("expected IoError, got {other:?}"),
         }
     }
@@ -182,16 +183,16 @@ mod bookie_error_tests {
     // a single variant by design (see the `From<keyring_core::error::Error>` doc comment).
     #[test]
     fn from_keyring_error_maps_to_keyring_unavailable() {
-        let bookie_err = BookieError::from(keyring_core::error::Error::NoEntry);
-        assert!(matches!(bookie_err, BookieError::KeyringUnavailable));
+        let clankbook_err = ClankbookError::from(keyring_core::error::Error::NoEntry);
+        assert!(matches!(clankbook_err, ClankbookError::KeyringUnavailable));
     }
 
     #[test]
     fn from_serde_json_error_maps_to_unknown_with_message() {
         let serde_err = serde_json::from_str::<u32>("not a number").unwrap_err();
-        let bookie_err = BookieError::from(serde_err);
-        match bookie_err {
-            BookieError::Unknown { message } => {
+        let clankbook_err = ClankbookError::from(serde_err);
+        match clankbook_err {
+            ClankbookError::Unknown { message } => {
                 assert!(message.contains("Serialization error"));
             }
             other => panic!("expected Unknown, got {other:?}"),
@@ -205,7 +206,7 @@ mod bookie_error_tests {
     // first — and the TS mirror needs the same change.
     #[test]
     fn migration_out_of_date_round_trips_with_actual_and_expected() {
-        let original = BookieError::MigrationOutOfDate {
+        let original = ClankbookError::MigrationOutOfDate {
             actual: 21,
             expected: 22,
         };
@@ -213,9 +214,9 @@ mod bookie_error_tests {
         assert!(json.contains(r#""kind":"MigrationOutOfDate""#));
         assert!(json.contains(r#""actual":21"#));
         assert!(json.contains(r#""expected":22"#));
-        let parsed: BookieError = serde_json::from_str(&json).unwrap();
+        let parsed: ClankbookError = serde_json::from_str(&json).unwrap();
         match parsed {
-            BookieError::MigrationOutOfDate { actual, expected } => {
+            ClankbookError::MigrationOutOfDate { actual, expected } => {
                 assert_eq!(actual, 21);
                 assert_eq!(expected, 22);
             }
@@ -225,7 +226,7 @@ mod bookie_error_tests {
 
     #[test]
     fn migration_out_of_date_display_includes_both_versions() {
-        let err = BookieError::MigrationOutOfDate {
+        let err = ClankbookError::MigrationOutOfDate {
             actual: 5,
             expected: 22,
         };
@@ -249,18 +250,18 @@ mod bookie_error_tests {
 /// schema, this check must be updated.
 ///
 /// Failure modes:
-///   * The file doesn't exist or is unreadable → `BookieError::IoError`.
+///   * The file doesn't exist or is unreadable → `ClankbookError::IoError`.
 ///   * `_sqlx_migrations` doesn't exist or is empty → `MigrationOutOfDate { actual: 0, expected }`.
 ///     This covers the "fresh DB, plugin hasn't migrated yet" case as well
 ///     as a corrupt file.
 ///   * `max(version)` differs from `EXPECTED_SCHEMA_VERSION` →
 ///     `MigrationOutOfDate { actual, expected }`.
-pub fn check_schema_version_at(db_path: &Path, expected: i64) -> Result<(), BookieError> {
+pub fn check_schema_version_at(db_path: &Path, expected: i64) -> Result<(), ClankbookError> {
     let conn = rusqlite::Connection::open_with_flags(
         db_path,
         rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY | rusqlite::OpenFlags::SQLITE_OPEN_URI,
     )
-    .map_err(|e| BookieError::IoError {
+    .map_err(|e| ClankbookError::IoError {
         message: format!(
             "Failed to open {} for schema version check: {e}",
             db_path.display()
@@ -276,12 +277,12 @@ pub fn check_schema_version_at(db_path: &Path, expected: i64) -> Result<(), Book
             [],
             |row| row.get(0),
         )
-        .map_err(|e| BookieError::IoError {
+        .map_err(|e| ClankbookError::IoError {
             message: format!("Failed to inspect sqlite_master: {e}"),
         })?;
 
     if table_exists == 0 {
-        return Err(BookieError::MigrationOutOfDate {
+        return Err(ClankbookError::MigrationOutOfDate {
             actual: 0,
             expected,
         });
@@ -296,14 +297,14 @@ pub fn check_schema_version_at(db_path: &Path, expected: i64) -> Result<(), Book
             [],
             |row| row.get(0),
         )
-        .map_err(|e| BookieError::IoError {
+        .map_err(|e| ClankbookError::IoError {
             message: format!("Failed to read _sqlx_migrations: {e}"),
         })?;
 
     if actual == expected {
         Ok(())
     } else {
-        Err(BookieError::MigrationOutOfDate { actual, expected })
+        Err(ClankbookError::MigrationOutOfDate { actual, expected })
     }
 }
 
@@ -312,7 +313,7 @@ pub fn check_schema_version_at(db_path: &Path, expected: i64) -> Result<(), Book
 /// frontend MUST invoke this once after `Database.load()` has returned
 /// (which is when the plugin actually applies pending migrations) and
 /// before any business command is sent. If this returns
-/// `BookieError::MigrationOutOfDate`, the frontend renders a hard-stop
+/// `ClankbookError::MigrationOutOfDate`, the frontend renders a hard-stop
 /// "this binary is incompatible with this database file" screen and
 /// refuses to send any further commands. Per the OBS-3.a issue, the app
 /// must refuse to run on mismatch — this command is the chokepoint.
@@ -322,7 +323,7 @@ pub fn check_schema_version_at(db_path: &Path, expected: i64) -> Result<(), Book
 /// version arithmetic in Rust, and the read-only flag means we never
 /// contend with the sqlx pool.
 #[tauri::command(async)]
-fn schema_version_check(app: AppHandle) -> Result<(), BookieError> {
+fn schema_version_check(app: AppHandle) -> Result<(), ClankbookError> {
     let db_file = db_path(&app)?;
     check_schema_version_at(&db_file, EXPECTED_SCHEMA_VERSION)
 }
@@ -347,18 +348,18 @@ fn schema_version_check(app: AppHandle) -> Result<(), BookieError> {
 
 /// Outcome of a single probe in `boot_check`. Serialised with
 /// `#[serde(tag = "kind")]` so the TS side can discriminate variants by the
-/// `kind` field, mirroring the same convention as `BookieError`.
+/// `kind` field, mirroring the same convention as `ClankbookError`.
 ///
 /// * `Ok` — the probe succeeded (the probed subsystem is healthy).
 /// * `Skipped` — the probe was not applicable (e.g. S3 is not configured).
 /// * `Failed { error }` — the probe ran but the subsystem rejected it; the
-///   nested `BookieError` carries the specific failure kind.
+///   nested `ClankbookError` carries the specific failure kind.
 #[derive(Debug, serde::Serialize, serde::Deserialize)]
 #[serde(tag = "kind")]
 pub enum BootCheck {
     Ok,
     Skipped,
-    Failed { error: BookieError },
+    Failed { error: ClankbookError },
 }
 
 /// Aggregate boot health report. Each field describes the outcome of one
@@ -376,7 +377,7 @@ pub struct BootStatus {
 /// Probe that the given directory is writable by creating, writing, reading
 /// back, and removing a tempfile. Returns `BootCheck::Ok` on success and
 /// `BootCheck::Failed { error }` on the first I/O error (mapped via
-/// `BookieError::IoError`). The tempfile name is unique per process and
+/// `ClankbookError::IoError`). The tempfile name is unique per process and
 /// nanosecond so concurrent probes on the same directory do not collide.
 ///
 /// Pure helper extracted so the unit tests can drive it against a real
@@ -394,7 +395,7 @@ pub fn probe_app_data_dir(dir: &Path) -> BootCheck {
     // `lib.rs` that also creates the app data dir on first run.
     if let Err(e) = fs::create_dir_all(dir) {
         return BootCheck::Failed {
-            error: BookieError::IoError {
+            error: ClankbookError::IoError {
                 message: format!("Failed to create app data directory {}: {e}", dir.display()),
             },
         };
@@ -402,7 +403,7 @@ pub fn probe_app_data_dir(dir: &Path) -> BootCheck {
 
     if let Err(e) = fs::write(&probe_path, b"boot_check") {
         return BootCheck::Failed {
-            error: BookieError::IoError {
+            error: ClankbookError::IoError {
                 message: format!("Failed to write probe file {}: {e}", probe_path.display()),
             },
         };
@@ -422,7 +423,7 @@ pub fn probe_app_data_dir(dir: &Path) -> BootCheck {
 /// performs a single `get_password` call. The `NoEntry` error is treated as
 /// a *successful* probe: the backend is reachable, the entry just isn't
 /// set. Only real backend failures (`PlatformFailure`, `NoStorageAccess`,
-/// …) propagate as `BookieError::KeyringUnavailable`.
+/// …) propagate as `ClankbookError::KeyringUnavailable`.
 ///
 /// Pure helper so the unit tests can drive it without a Tauri runtime.
 /// The service/user are passed as parameters to keep the helper testable
@@ -433,7 +434,7 @@ pub fn probe_keyring(service: &str, user: &str) -> BootCheck {
         Ok(e) => e,
         Err(e) => {
             return BootCheck::Failed {
-                error: BookieError::from(e),
+                error: ClankbookError::from(e),
             };
         }
     };
@@ -444,7 +445,7 @@ pub fn probe_keyring(service: &str, user: &str) -> BootCheck {
         // boot-time problem.
         Err(keyring_core::error::Error::NoEntry) => BootCheck::Ok,
         Err(e) => BootCheck::Failed {
-            error: BookieError::from(e),
+            error: ClankbookError::from(e),
         },
     }
 }
@@ -467,7 +468,7 @@ pub fn probe_schema(db_path: &Path, expected: i64) -> BootCheck {
 /// #81) lives in a follow-up PR; this command exists so that work can
 /// proceed independently.
 #[tauri::command]
-async fn boot_check(app: AppHandle) -> Result<BootStatus, BookieError> {
+async fn boot_check(app: AppHandle) -> Result<BootStatus, ClankbookError> {
     info!("boot_check: probing environment");
 
     // Keychain read, rusqlite open and the probe-file write are all
@@ -477,7 +478,7 @@ async fn boot_check(app: AppHandle) -> Result<BootStatus, BookieError> {
         let app_data_dir = app
             .path()
             .app_data_dir()
-            .map_err(|err| BookieError::IoError {
+            .map_err(|err| ClankbookError::IoError {
                 message: format!("Failed to resolve app_data_dir: {err}"),
             })?;
 
@@ -508,7 +509,7 @@ mod boot_check_tests {
     //! existing `s3_test_connection` tests (gated on MinIO) — duplicating
     //! that wiring here would not add coverage.
     use super::{probe_app_data_dir, probe_keyring, probe_schema, BootCheck, BootStatus};
-    use crate::{BookieError, EXPECTED_SCHEMA_VERSION};
+    use crate::{ClankbookError, EXPECTED_SCHEMA_VERSION};
 
     fn unique_dir(label: &str) -> std::path::PathBuf {
         let nanos = std::time::SystemTime::now()
@@ -516,7 +517,7 @@ mod boot_check_tests {
             .map(|d| d.as_nanos())
             .unwrap_or(0);
         let dir = std::env::temp_dir().join(format!(
-            "bookie-ops1a-{}-{}-{}",
+            "clankbook-ops1a-{}-{}-{}",
             label,
             std::process::id(),
             nanos
@@ -527,27 +528,52 @@ mod boot_check_tests {
 
     #[test]
     fn move_legacy_dir_moves_once_and_never_overwrites() {
-        let root = unique_dir("legacy");
-        let legacy = root.join(crate::LEGACY_ID);
-        let dir = root.join(crate::KEYRING_SERVICE);
-        std::fs::create_dir_all(&legacy).unwrap();
-        std::fs::write(legacy.join("bookie.db"), b"old").unwrap();
-        // An empty new dir (created by someone else first) still gets replaced.
+        for legacy_id in crate::LEGACY_IDS {
+            let root = unique_dir("legacy");
+            let legacy = root.join(legacy_id);
+            let dir = root.join(crate::KEYRING_SERVICE);
+            std::fs::create_dir_all(&legacy).unwrap();
+            std::fs::write(legacy.join("bookie.db"), b"old").unwrap();
+            // An empty new dir (created by someone else first) still gets replaced.
+            std::fs::create_dir_all(&dir).unwrap();
+
+            assert!(crate::move_legacy_dir(&dir).unwrap());
+            assert_eq!(std::fs::read(dir.join("bookie.db")).unwrap(), b"old");
+            assert!(!legacy.exists());
+            assert!(
+                !crate::move_legacy_dir(&dir).unwrap(),
+                "nothing left to move"
+            );
+
+            // A non-empty new dir is never touched.
+            std::fs::create_dir_all(&legacy).unwrap();
+            assert!(!crate::move_legacy_dir(&dir).unwrap());
+            assert_eq!(std::fs::read(dir.join("bookie.db")).unwrap(), b"old");
+            let _ = std::fs::remove_dir_all(&root);
+        }
+    }
+
+    #[test]
+    fn move_legacy_db_file_renames_db_and_wal_siblings() {
+        let dir = unique_dir("legacy-db");
         std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("bookie.db"), b"db").unwrap();
+        std::fs::write(dir.join("bookie.db-wal"), b"wal").unwrap();
+        std::fs::write(dir.join("bookie.db-shm"), b"shm").unwrap();
 
-        assert!(crate::move_legacy_dir(&dir).unwrap());
-        assert_eq!(std::fs::read(dir.join("bookie.db")).unwrap(), b"old");
-        assert!(!legacy.exists());
-        assert!(
-            !crate::move_legacy_dir(&dir).unwrap(),
-            "nothing left to move"
-        );
+        assert!(crate::move_legacy_db_file(&dir).unwrap());
+        assert_eq!(std::fs::read(dir.join("clankbook.db")).unwrap(), b"db");
+        assert_eq!(std::fs::read(dir.join("clankbook.db-wal")).unwrap(), b"wal");
+        assert_eq!(std::fs::read(dir.join("clankbook.db-shm")).unwrap(), b"shm");
+        assert!(!dir.join("bookie.db").exists());
+        assert!(!dir.join("bookie.db-wal").exists());
+        assert!(!dir.join("bookie.db-shm").exists());
 
-        // A non-empty new dir is never touched.
-        std::fs::create_dir_all(&legacy).unwrap();
-        assert!(!crate::move_legacy_dir(&dir).unwrap());
-        assert_eq!(std::fs::read(dir.join("bookie.db")).unwrap(), b"old");
-        let _ = std::fs::remove_dir_all(&root);
+        // Never overwrites an existing clankbook.db.
+        std::fs::write(dir.join("bookie.db"), b"stale").unwrap();
+        assert!(!crate::move_legacy_db_file(&dir).unwrap());
+        assert_eq!(std::fs::read(dir.join("clankbook.db")).unwrap(), b"db");
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]
@@ -638,7 +664,7 @@ mod boot_check_tests {
 
         match result {
             BootCheck::Failed {
-                error: BookieError::IoError { message },
+                error: ClankbookError::IoError { message },
             } => {
                 assert!(
                     !message.is_empty(),
@@ -660,13 +686,13 @@ mod boot_check_tests {
         // returns a well-formed BootCheck without panicking and that
         // the variant is one of the two expected shapes.
         let result = probe_keyring(
-            "com.logscale.bookie.test_probe",
+            "com.logscale.clankbook.test_probe",
             "ops1a_unit_test_user_does_not_exist",
         );
         match result {
             BootCheck::Ok => {}
             BootCheck::Failed {
-                error: BookieError::KeyringUnavailable,
+                error: ClankbookError::KeyringUnavailable,
             } => {}
             other => panic!("expected Ok or Failed {{ KeyringUnavailable }}, got {other:?}"),
         }
@@ -680,7 +706,7 @@ mod boot_check_tests {
         let result = probe_schema(&db_path, EXPECTED_SCHEMA_VERSION);
         match result {
             BootCheck::Failed {
-                error: BookieError::IoError { .. },
+                error: ClankbookError::IoError { .. },
             } => {}
             other => panic!("expected Failed {{ IoError }}, got {other:?}"),
         }
@@ -696,7 +722,7 @@ mod boot_check_tests {
             app_data: BootCheck::Ok,
             keyring: BootCheck::Skipped,
             schema: BootCheck::Failed {
-                error: BookieError::MigrationOutOfDate {
+                error: ClankbookError::MigrationOutOfDate {
                     actual: 21,
                     expected: 25,
                 },
@@ -717,7 +743,7 @@ mod boot_check_tests {
             json.contains(r#""kind":"Failed""#),
             "missing Failed kind: {json}"
         );
-        // Nested BookieError carries its own discriminator.
+        // Nested ClankbookError carries its own discriminator.
         assert!(
             json.contains(r#""kind":"MigrationOutOfDate""#),
             "missing nested MigrationOutOfDate kind: {json}"
@@ -737,7 +763,7 @@ mod boot_check_tests {
         let status = BootStatus {
             app_data: BootCheck::Ok,
             keyring: BootCheck::Failed {
-                error: BookieError::KeyringUnavailable,
+                error: ClankbookError::KeyringUnavailable,
             },
             schema: BootCheck::Ok,
         };
@@ -750,13 +776,13 @@ mod boot_check_tests {
     }
 
     #[test]
-    fn boot_check_failed_carries_nested_bookie_error_kind() {
+    fn boot_check_failed_carries_nested_clankbook_error_kind() {
         // Verifies that the OPS-1.a verification scenario from the issue
         // body ("with bad S3 creds, boot_check returns S3CredsInvalid
         // for the s3 probe and Ok for the others") would round-trip the
         // right shape to the frontend.
         let failed = BootCheck::Failed {
-            error: BookieError::S3CredsInvalid,
+            error: ClankbookError::S3CredsInvalid,
         };
         let json = serde_json::to_string(&failed).unwrap();
         assert_eq!(
@@ -1196,14 +1222,14 @@ fn app_migrations() -> Vec<Migration> {
 /// joined with the part after `sqlite:` (mirrors the plugin's `path_mapper`).
 /// On Linux `app_config_dir` (~/.config) differs from `app_data_dir`
 /// (~/.local/share), so resolving anywhere else hits the wrong file (#286).
-fn db_path(app: &AppHandle) -> Result<PathBuf, BookieError> {
+fn db_path(app: &AppHandle) -> Result<PathBuf, ClankbookError> {
     let dir = app
         .path()
         .app_config_dir()
-        .map_err(|err| BookieError::IoError {
+        .map_err(|err| ClankbookError::IoError {
             message: format!("Failed to resolve app_config_dir: {err}"),
         })?;
-    fs::create_dir_all(&dir).map_err(|err| BookieError::IoError {
+    fs::create_dir_all(&dir).map_err(|err| ClankbookError::IoError {
         message: format!("Failed to create app config directory: {err}"),
     })?;
     Ok(db_file_in(&dir))
@@ -1218,8 +1244,8 @@ fn db_file_in(config_dir: &Path) -> PathBuf {
 /// file would miss committed pages still sitting in `-wal`. `VACUUM INTO`
 /// reads through the WAL in a single read transaction. It refuses an existing
 /// non-empty target, so we write a sibling tmp file and rename it over `dest`.
-pub fn snapshot_db(src: &Path, dest: &Path) -> Result<u64, BookieError> {
-    let io = |what: &str, e: &dyn std::fmt::Display| BookieError::IoError {
+pub fn snapshot_db(src: &Path, dest: &Path) -> Result<u64, ClankbookError> {
+    let io = |what: &str, e: &dyn std::fmt::Display| ClankbookError::IoError {
         message: format!("Failed to {what}: {e}"),
     };
     let mut tmp_name = dest.as_os_str().to_owned();
@@ -1256,7 +1282,7 @@ pub fn enable_wal(path: &Path) -> Result<(), String> {
 /// Snapshot the live DB to a user-chosen path on the Rust side — the DB never
 /// crosses IPC.
 #[tauri::command]
-async fn backup_database(app: AppHandle, target_path: String) -> Result<u64, BookieError> {
+async fn backup_database(app: AppHandle, target_path: String) -> Result<u64, ClankbookError> {
     run_blocking(move || {
         info!("Creating database backup at {target_path}");
         let db_file = db_path(&app)?;
@@ -1292,7 +1318,7 @@ fn validate_restore_bytes(bytes: &[u8]) -> Result<(), String> {
 /// copy goes through the same tmp-file + atomic-rename + parent-fsync flow as
 /// the S3 restore.
 #[tauri::command]
-async fn restore_database(app: AppHandle, source_path: String) -> Result<(), BookieError> {
+async fn restore_database(app: AppHandle, source_path: String) -> Result<(), ClankbookError> {
     run_blocking(move || {
         use std::io::Read;
 
@@ -1305,13 +1331,13 @@ async fn restore_database(app: AppHandle, source_path: String) -> Result<(), Boo
             .and_then(|f| f.take(16).read_to_end(&mut header).map(|_| ()))
             .map_err(|err| {
                 error!("Failed to read restore source: {err}");
-                BookieError::IoError {
+                ClankbookError::IoError {
                     message: format!("Failed to read restore source: {err}"),
                 }
             })?;
         validate_restore_bytes(&header).map_err(|msg| {
             error!("Restore validation failed: {msg}");
-            BookieError::BackupCorrupt
+            ClankbookError::BackupCorrupt
         })?;
 
         let db_file = db_path(&app)?;
@@ -1335,14 +1361,14 @@ async fn restore_database(app: AppHandle, source_path: String) -> Result<(), Boo
         let tmp_file = restore_tmp_path(&db_file);
         fs::copy(&source_path, &tmp_file).map_err(|err| {
             error!("Failed to stage restore copy: {err}");
-            BookieError::IoError {
+            ClankbookError::IoError {
                 message: format!("Failed to stage restore copy: {err}"),
             }
         })?;
         atomic_swap_into_place(&tmp_file, &db_file).map_err(|err| {
             let _ = remove_if_exists(&tmp_file);
             error!("Failed to restore backup: {err}");
-            BookieError::IoError {
+            ClankbookError::IoError {
                 message: format!("Failed to restore backup: {err}"),
             }
         })?;
@@ -1369,7 +1395,7 @@ async fn restore_database(app: AppHandle, source_path: String) -> Result<(), Boo
 ///    the user-chosen `target_path` — the archive is never buffered whole
 ///    (the frontend picks the path via the save dialog beforehand).
 ///
-/// On failure every error variant is mapped onto `BookieError::IoError` —
+/// On failure every error variant is mapped onto `ClankbookError::IoError` —
 /// the underlying `GobdError` stringification is descriptive enough for the
 /// settings page; no new typed variants are introduced for this issue.
 #[tauri::command]
@@ -1378,21 +1404,21 @@ async fn export_gobd(
     from_year: i32,
     to_year: i32,
     target_path: String,
-) -> Result<(), BookieError> {
+) -> Result<(), ClankbookError> {
     run_blocking(move || {
         info!("GoBD export started: {from_year}..={to_year} -> {target_path}");
 
         let db_file = db_path(&app)?;
         let conn = gobd::open_readonly(&db_file).map_err(|e| {
             error!("Failed to open DB read-only for GoBD export: {e}");
-            BookieError::IoError {
+            ClankbookError::IoError {
                 message: format!("open db: {e}"),
             }
         })?;
 
         let out = fs::File::create(&target_path).map_err(|e| {
             error!("Failed to create GoBD export file: {e}");
-            BookieError::IoError {
+            ClankbookError::IoError {
                 message: format!("create export file: {e}"),
             }
         })?;
@@ -1407,7 +1433,7 @@ async fn export_gobd(
         )
         .map_err(|e| {
             error!("GoBD export failed: {e}");
-            BookieError::IoError {
+            ClankbookError::IoError {
                 message: format!("export: {e}"),
             }
         })?;
@@ -1425,25 +1451,25 @@ async fn export_gobd(
 /// Raw-body IPC: the file bytes arrive as the invoke body (no JSON number
 /// array — the previous shape boxed every byte into a JS number on the way
 /// in, ~8× the file size transiently). The target path travels
-/// percent-encoded in the `x-bookie-path` header because header values must
+/// percent-encoded in the `x-clankbook-path` header because header values must
 /// be ASCII while app-data paths may not be.
 #[tauri::command]
-async fn write_binary_file(request: tauri::ipc::Request<'_>) -> Result<(), BookieError> {
+async fn write_binary_file(request: tauri::ipc::Request<'_>) -> Result<(), ClankbookError> {
     let path = request
         .headers()
-        .get("x-bookie-path")
+        .get("x-clankbook-path")
         .and_then(|v| v.to_str().ok())
         .map(|v| {
             percent_encoding::percent_decode_str(v)
                 .decode_utf8_lossy()
                 .into_owned()
         })
-        .ok_or_else(|| BookieError::IoError {
-            message: "write_binary_file: missing x-bookie-path header".to_string(),
+        .ok_or_else(|| ClankbookError::IoError {
+            message: "write_binary_file: missing x-clankbook-path header".to_string(),
         })?;
 
     let tauri::ipc::InvokeBody::Raw(data) = request.body() else {
-        return Err(BookieError::IoError {
+        return Err(ClankbookError::IoError {
             message: "write_binary_file: expected raw body".to_string(),
         });
     };
@@ -1451,7 +1477,7 @@ async fn write_binary_file(request: tauri::ipc::Request<'_>) -> Result<(), Booki
     let data = data.clone();
     info!("Writing file: {path}");
     run_blocking(move || {
-        fs::write(&path, data).map_err(|e| BookieError::IoError {
+        fs::write(&path, data).map_err(|e| ClankbookError::IoError {
             message: format!("Failed to write file: {e}"),
         })
     })
@@ -1467,13 +1493,13 @@ async fn write_zip_file(
     target_path: String,
     text_entries: Vec<(String, String)>,
     binary_entries: Vec<(String, Vec<u8>)>,
-) -> Result<(), BookieError> {
+) -> Result<(), ClankbookError> {
     run_blocking(move || {
         use std::io::Write as _;
         use zip::{write::SimpleFileOptions, CompressionMethod, ZipWriter};
 
         info!("Writing ZIP: {target_path}");
-        let io_err = |e: String| BookieError::IoError { message: e };
+        let io_err = |e: String| ClankbookError::IoError { message: e };
 
         let file = fs::File::create(&target_path)
             .map_err(|e| io_err(format!("Failed to create ZIP file: {e}")))?;
@@ -1512,10 +1538,10 @@ async fn write_zip_file(
 /// user's save-as dialog. Mirror of `write_binary_file` in shape and error
 /// handling so the two endpoints remain symmetrical.
 #[tauri::command]
-async fn read_binary_file(path: String) -> Result<tauri::ipc::Response, BookieError> {
+async fn read_binary_file(path: String) -> Result<tauri::ipc::Response, ClankbookError> {
     run_blocking(move || {
         info!("Reading file: {path}");
-        fs::read(&path).map_err(|e| BookieError::IoError {
+        fs::read(&path).map_err(|e| ClankbookError::IoError {
             message: format!("Failed to read file: {e}"),
         })
     })
@@ -1532,14 +1558,14 @@ async fn read_binary_file(path: String) -> Result<tauri::ipc::Response, BookieEr
 /// command's only contract is "give me the same root the DB lives under so
 /// the file ends up inside the user's existing backup boundary".
 #[tauri::command]
-fn get_app_data_dir(app: AppHandle) -> Result<String, BookieError> {
+fn get_app_data_dir(app: AppHandle) -> Result<String, ClankbookError> {
     let dir = app
         .path()
         .app_data_dir()
-        .map_err(|err| BookieError::IoError {
+        .map_err(|err| ClankbookError::IoError {
             message: format!("Failed to resolve app_data_dir: {err}"),
         })?;
-    fs::create_dir_all(&dir).map_err(|err| BookieError::IoError {
+    fs::create_dir_all(&dir).map_err(|err| ClankbookError::IoError {
         message: format!("Failed to create app data directory: {err}"),
     })?;
     Ok(dir.to_string_lossy().into_owned())
@@ -1612,19 +1638,19 @@ pub fn inbox_file_into(dir: &Path, name: &str, sub: &str) -> std::io::Result<Pat
     Ok(target)
 }
 
-fn inbox_error(e: std::io::Error) -> BookieError {
-    BookieError::IoError {
+fn inbox_error(e: std::io::Error) -> ClankbookError {
+    ClankbookError::IoError {
         message: format!("Eingangsordner: {e}"),
     }
 }
 
 #[tauri::command]
-async fn inbox_list(dir: String) -> Result<Vec<String>, BookieError> {
+async fn inbox_list(dir: String) -> Result<Vec<String>, ClankbookError> {
     run_blocking(move || inbox_files(Path::new(&dir), INBOX_SETTLE).map_err(inbox_error)).await
 }
 
 #[tauri::command]
-async fn inbox_move(dir: String, name: String, sub: String) -> Result<(), BookieError> {
+async fn inbox_move(dir: String, name: String, sub: String) -> Result<(), ClankbookError> {
     run_blocking(move || {
         let target = inbox_file_into(Path::new(&dir), &name, &sub).map_err(inbox_error)?;
         info!("Inbox: {name} -> {}", target.display());
@@ -1649,12 +1675,12 @@ impl S3Config {
     /// SEC-2.b: a non-empty `endpoint_url` is run through `validate_endpoint`
     /// before the client is constructed. Any rejection (non-https for a
     /// non-loopback host, malformed URL, unsupported scheme) is surfaced as
-    /// `BookieError::S3EndpointInvalid` so that callers — both the
+    /// `ClankbookError::S3EndpointInvalid` so that callers — both the
     /// `s3_test_connection` command and every other S3 command — fail fast
     /// with a typed error instead of attempting a plaintext request. An
     /// empty `endpoint_url` means "use the AWS default endpoint" and is
     /// allowed unchanged.
-    fn build_client(&self) -> Result<S3Client, BookieError> {
+    fn build_client(&self) -> Result<S3Client, ClankbookError> {
         let ep = self.endpoint_url.trim_end_matches('/');
         let endpoint = if ep.is_empty() {
             // Empty endpoint means "use the AWS default endpoint".
@@ -1662,7 +1688,7 @@ impl S3Config {
         } else {
             validate_endpoint(ep).map_err(|msg| {
                 error!("S3 endpoint validation failed: {msg}");
-                BookieError::S3EndpointInvalid
+                ClankbookError::S3EndpointInvalid
             })?;
             Some(ep.to_string())
         };
@@ -1808,21 +1834,21 @@ fn validate_endpoint(url: &str) -> Result<(), String> {
 }
 
 /// Await a `spawn_blocking` task, mapping a join failure (panic inside the
-/// blocking task) onto `BookieError`. S3 commands and the heavy file-I/O
+/// blocking task) onto `ClankbookError`. S3 commands and the heavy file-I/O
 /// commands (backup, restore, GoBD export, ...) funnel blocking work here so
 /// it never runs on the UI thread or the two async workers.
 async fn run_blocking<T: Send + 'static>(
-    task: impl FnOnce() -> Result<T, BookieError> + Send + 'static,
-) -> Result<T, BookieError> {
+    task: impl FnOnce() -> Result<T, ClankbookError> + Send + 'static,
+) -> Result<T, ClankbookError> {
     tauri::async_runtime::spawn_blocking(task)
         .await
-        .map_err(|e| BookieError::Unknown {
+        .map_err(|e| ClankbookError::Unknown {
             message: format!("Blocking task failed to complete: {e}"),
         })?
 }
 
 #[tauri::command]
-async fn s3_test_connection(config: S3Config) -> Result<(), BookieError> {
+async fn s3_test_connection(config: S3Config) -> Result<(), ClankbookError> {
     info!("S3 connection test: bucket={}", config.bucket_name);
     // SEC-2.b: explicitly validate the endpoint before any network I/O so the
     // user gets a typed `S3EndpointInvalid` rejection on the settings page
@@ -1833,13 +1859,13 @@ async fn s3_test_connection(config: S3Config) -> Result<(), BookieError> {
     if !ep.is_empty() {
         validate_endpoint(ep).map_err(|msg| {
             error!("S3 connection test rejected: {msg}");
-            BookieError::S3EndpointInvalid
+            ClankbookError::S3EndpointInvalid
         })?;
     }
     let client = config.build_client()?;
 
     run_blocking(move || {
-        let test_key = ".bookie-connection-test";
+        let test_key = ".clankbook-connection-test";
 
         // REL-2.b: retry transient failures (network blips, 5xx, 429) via
         // `with_retry`.
@@ -1852,7 +1878,7 @@ async fn s3_test_connection(config: S3Config) -> Result<(), BookieError> {
             // Catch-all for the connection test: any failure here means the
             // user's S3 config could not round-trip a put_object, which is
             // exactly what S3Unreachable signals at the API surface.
-            BookieError::S3Unreachable
+            ClankbookError::S3Unreachable
         })?;
 
         let _ = with_retry(|| client.delete_object(test_key), RetryPolicy::s3_default());
@@ -1890,7 +1916,7 @@ fn sha256_hex(data: &[u8]) -> String {
 /// Suffix for the temporary restore file. The verified bytes are written here
 /// and then atomically renamed onto the live DB path. The suffix is appended
 /// to the full file name (NOT replacing the existing extension) so that for
-/// `bookie.db` we get `bookie.db.restore.tmp` in the same parent directory —
+/// `clankbook.db` we get `clankbook.db.restore.tmp` in the same parent directory —
 /// this is critical because `rename(2)` is only atomic when source and target
 /// are on the same filesystem.
 const RESTORE_TMP_SUFFIX: &str = ".restore.tmp";
@@ -1916,8 +1942,8 @@ pub fn restore_tmp_path(db_path: &Path) -> PathBuf {
 
 /// Compute the WAL and SHM sibling paths for a given live SQLite DB path.
 /// SQLite uses `<db>-wal` and `<db>-shm` (suffix on the full file name, not
-/// an extension swap), so for `bookie.db` we expect `bookie.db-wal` and
-/// `bookie.db-shm`.
+/// an extension swap), so for `clankbook.db` we expect `clankbook.db-wal` and
+/// `clankbook.db-shm`.
 ///
 /// Public so the REL-1.d integration test can stage WAL/SHM siblings around
 /// the live DB and assert restore cleanup leaves the live file untouched on
@@ -2062,21 +2088,21 @@ struct S3UploadArgs {
 }
 
 /// Raw-body IPC like `write_binary_file`: the bytes are the invoke body, the
-/// remaining args travel as percent-encoded JSON in the `x-bookie-args` header.
+/// remaining args travel as percent-encoded JSON in the `x-clankbook-args` header.
 #[tauri::command]
-async fn s3_upload_file(request: tauri::ipc::Request<'_>) -> Result<String, BookieError> {
+async fn s3_upload_file(request: tauri::ipc::Request<'_>) -> Result<String, ClankbookError> {
     let args: S3UploadArgs = request
         .headers()
-        .get("x-bookie-args")
+        .get("x-clankbook-args")
         .and_then(|v| v.to_str().ok())
         .and_then(|v| {
             serde_json::from_str(&percent_encoding::percent_decode_str(v).decode_utf8_lossy()).ok()
         })
-        .ok_or_else(|| BookieError::IoError {
-            message: "s3_upload_file: missing or invalid x-bookie-args header".to_string(),
+        .ok_or_else(|| ClankbookError::IoError {
+            message: "s3_upload_file: missing or invalid x-clankbook-args header".to_string(),
         })?;
     let tauri::ipc::InvokeBody::Raw(data) = request.body() else {
-        return Err(BookieError::IoError {
+        return Err(ClankbookError::IoError {
             message: "s3_upload_file: expected raw body".to_string(),
         });
     };
@@ -2097,7 +2123,7 @@ async fn s3_upload_bytes(
     file_name: String,
     data: Vec<u8>,
     content_type: String,
-) -> Result<String, BookieError> {
+) -> Result<String, ClankbookError> {
     let prefix = path_prefix.trim_end_matches('/');
     let key = if prefix.is_empty() {
         file_name
@@ -2129,7 +2155,7 @@ async fn s3_upload_bytes(
             // S3 transport / server failures as `S3Unreachable`. A
             // finer-grained mapping (creds vs. bucket vs. network) is left
             // for a follow-up.
-            BookieError::S3Unreachable
+            ClankbookError::S3Unreachable
         })?;
 
         info!("S3 upload successful: key={key}");
@@ -2144,14 +2170,14 @@ async fn s3_upload_bytes(
 }
 
 /// Only signed S3 URLs over TLS: the webview cannot use the presigned PUTs as a generic PUT.
-fn require_presigned(url: &str) -> Result<(), BookieError> {
+fn require_presigned(url: &str) -> Result<(), ClankbookError> {
     let signed = url::Url::parse(url).is_ok_and(|u| {
         u.scheme() == "https" && u.query_pairs().any(|(k, _)| k == "X-Amz-Signature")
     });
     if signed {
         Ok(())
     } else {
-        Err(BookieError::IoError {
+        Err(ClankbookError::IoError {
             message: "not a presigned https URL".to_string(),
         })
     }
@@ -2165,15 +2191,15 @@ enum ReceiptSource {
     File { path: String },
 }
 
-fn receipt_error(e: impl std::fmt::Display) -> BookieError {
+fn receipt_error(e: impl std::fmt::Display) -> ClankbookError {
     error!("receipt transfer failed: {e}");
-    BookieError::S3Unreachable
+    ClankbookError::S3Unreachable
 }
 
 /// Size of a local receipt, so the cloud upload can be presigned and the
 /// transfer budgeted before any byte is read.
 #[tauri::command]
-async fn receipt_size(source: ReceiptSource) -> Result<u64, BookieError> {
+async fn receipt_size(source: ReceiptSource) -> Result<u64, ClankbookError> {
     run_blocking(move || match source {
         ReceiptSource::S3 { config, key } => {
             let client = config.build_client()?;
@@ -2183,7 +2209,7 @@ async fn receipt_size(source: ReceiptSource) -> Result<u64, BookieError> {
         ReceiptSource::File { path } => {
             fs::metadata(&path)
                 .map(|m| m.len())
-                .map_err(|e| BookieError::IoError {
+                .map_err(|e| ClankbookError::IoError {
                     message: format!("Failed to read file: {e}"),
                 })
         }
@@ -2191,7 +2217,7 @@ async fn receipt_size(source: ReceiptSource) -> Result<u64, BookieError> {
     .await
 }
 
-/// Local receipt → bookie Cloud presigned PUT, entirely in Rust: streamed from
+/// Local receipt → Clankbook Cloud presigned PUT, entirely in Rust: streamed from
 /// the source (`size` bytes, from `receipt_size`) into the upload, so RAM use is
 /// a few buffers whatever the file size, nothing touches the disk and no byte
 /// crosses the IPC boundary.
@@ -2201,7 +2227,7 @@ async fn copy_receipt(
     size: u64,
     url: String,
     content_type: String,
-) -> Result<(), BookieError> {
+) -> Result<(), ClankbookError> {
     require_presigned(&url)?;
     run_blocking(move || match source {
         ReceiptSource::S3 { config, key } => {
@@ -2232,23 +2258,23 @@ struct PresignedPutArgs {
     content_type: String,
 }
 
-/// Raw-body IPC like `s3_upload_file`: PUTs the bytes to a bookie Cloud
+/// Raw-body IPC like `s3_upload_file`: PUTs the bytes to a Clankbook Cloud
 /// presigned URL from Rust, so the cloud bucket needs no CORS rule.
 #[tauri::command]
-async fn put_presigned_url(request: tauri::ipc::Request<'_>) -> Result<(), BookieError> {
+async fn put_presigned_url(request: tauri::ipc::Request<'_>) -> Result<(), ClankbookError> {
     let args: PresignedPutArgs = request
         .headers()
-        .get("x-bookie-args")
+        .get("x-clankbook-args")
         .and_then(|v| v.to_str().ok())
         .and_then(|v| {
             serde_json::from_str(&percent_encoding::percent_decode_str(v).decode_utf8_lossy()).ok()
         })
-        .ok_or_else(|| BookieError::IoError {
-            message: "put_presigned_url: missing or invalid x-bookie-args header".to_string(),
+        .ok_or_else(|| ClankbookError::IoError {
+            message: "put_presigned_url: missing or invalid x-clankbook-args header".to_string(),
         })?;
     require_presigned(&args.url)?;
     let tauri::ipc::InvokeBody::Raw(data) = request.body() else {
-        return Err(BookieError::IoError {
+        return Err(ClankbookError::IoError {
             message: "put_presigned_url: expected raw body".to_string(),
         });
     };
@@ -2260,7 +2286,7 @@ async fn put_presigned_url(request: tauri::ipc::Request<'_>) -> Result<(), Booki
         )
         .map_err(|e| {
             error!("presigned PUT failed: {e}");
-            BookieError::S3Unreachable
+            ClankbookError::S3Unreachable
         })
     })
     .await
@@ -2276,7 +2302,7 @@ async fn s3_backup_db(
     config: S3Config,
     path_prefix: String,
     file_name: String,
-) -> Result<String, BookieError> {
+) -> Result<String, ClankbookError> {
     let prefix = path_prefix.trim_end_matches('/');
     let key = if prefix.is_empty() {
         file_name
@@ -2310,7 +2336,7 @@ async fn s3_backup_db(
         let _ = fs::remove_file(&snapshot);
         let digest = result.map_err(|e| {
             error!("S3 DB backup failed: key={key}, {e}");
-            BookieError::S3Unreachable
+            ClankbookError::S3Unreachable
         })?;
 
         info!("S3 DB backup successful: key={key}");
@@ -2327,13 +2353,13 @@ async fn s3_backup_db(
 async fn s3_download_file(
     config: S3Config,
     key: String,
-) -> Result<tauri::ipc::Response, BookieError> {
+) -> Result<tauri::ipc::Response, ClankbookError> {
     s3_download_bytes(config, key)
         .await
         .map(tauri::ipc::Response::new)
 }
 
-async fn s3_download_bytes(config: S3Config, key: String) -> Result<Vec<u8>, BookieError> {
+async fn s3_download_bytes(config: S3Config, key: String) -> Result<Vec<u8>, ClankbookError> {
     info!("S3 download: key={key}");
     let client = config.build_client()?;
 
@@ -2347,7 +2373,7 @@ async fn s3_download_bytes(config: S3Config, key: String) -> Result<Vec<u8>, Boo
                 error!("S3 download failed: key={key}, {e}");
                 // S3Unreachable: catch-all at the download boundary
                 // (mirrors `restore_db_backup`'s mapping).
-                BookieError::S3Unreachable
+                ClankbookError::S3Unreachable
             })?;
 
         info!("S3 download successful: key={key}, size={}", bytes.len());
@@ -2404,7 +2430,7 @@ async fn restore_db_backup(
     config: S3Config,
     key: String,
     allow_missing_sidecar: bool,
-) -> Result<(), BookieError> {
+) -> Result<(), ClankbookError> {
     info!("Restore from S3: key={key}, allow_missing_sidecar={allow_missing_sidecar}");
 
     let (db_file, tmp_file) = {
@@ -2446,7 +2472,7 @@ async fn restore_db_backup(
         run_blocking(move || {
             client.get_object_to_file(&key, &tmp).map_err(|e| {
                 error!("S3 download failed: key={key}, {e}");
-                BookieError::S3Unreachable
+                ClankbookError::S3Unreachable
             })
         })
         .await
@@ -2461,7 +2487,7 @@ async fn restore_db_backup(
 
     if downloaded_bytes == 0 {
         cleanup_tmp(&tmp_file).await;
-        return Err(BookieError::BackupCorrupt);
+        return Err(ClankbookError::BackupCorrupt);
     }
 
     // 2. Fetch the sidecar.
@@ -2473,7 +2499,7 @@ async fn restore_db_backup(
             Ok(resp) => resp,
             Err(e) => {
                 cleanup_tmp(&tmp_file).await;
-                return Err(BookieError::Unknown {
+                return Err(ClankbookError::Unknown {
                     message: format!("S3 task failed to complete: {e}"),
                 });
             }
@@ -2484,7 +2510,7 @@ async fn restore_db_backup(
         Ok(bytes) => {
             let Ok(text) = std::str::from_utf8(&bytes) else {
                 cleanup_tmp(&tmp_file).await;
-                return Err(BookieError::BackupSidecarMismatch);
+                return Err(ClankbookError::BackupSidecarMismatch);
             };
             let text = text.trim().to_string();
             // A valid sidecar is exactly 64 lowercase hex chars (per REL-1.a:
@@ -2496,7 +2522,7 @@ async fn restore_db_backup(
             if !valid_shape {
                 cleanup_tmp(&tmp_file).await;
                 error!("Sidecar contents are not a valid lowercase SHA-256 hex digest");
-                return Err(BookieError::BackupSidecarMismatch);
+                return Err(ClankbookError::BackupSidecarMismatch);
             }
             Some(text)
         }
@@ -2509,14 +2535,14 @@ async fn restore_db_backup(
                 if !allow_missing_sidecar {
                     cleanup_tmp(&tmp_file).await;
                     warn!("Sidecar missing for key={key}; aborting (no unsafe override)");
-                    return Err(BookieError::BackupSidecarMissing);
+                    return Err(ClankbookError::BackupSidecarMissing);
                 }
                 warn!("Sidecar missing for key={key}; proceeding under user-confirmed unsafe path");
                 None
             } else {
                 cleanup_tmp(&tmp_file).await;
                 error!("S3 sidecar fetch failed: key={sidecar_key}, {e}");
-                return Err(BookieError::S3Unreachable);
+                return Err(ClankbookError::S3Unreachable);
             }
         }
     };
@@ -2528,7 +2554,7 @@ async fn restore_db_backup(
             error!(
                 "Sidecar SHA-256 mismatch: expected={expected}, actual={actual_digest}, key={key}"
             );
-            return Err(BookieError::BackupSidecarMismatch);
+            return Err(ClankbookError::BackupSidecarMismatch);
         }
         info!("Sidecar SHA-256 verified for key={key}");
     }
@@ -2551,7 +2577,7 @@ async fn restore_db_backup(
     if !header_ok {
         cleanup_tmp(&tmp_file).await;
         error!("Restored bytes failed SQLite magic-header check: key={key}");
-        return Err(BookieError::BackupCorrupt);
+        return Err(ClankbookError::BackupCorrupt);
     }
 
     // 5. Quiesce the SQL plugin's pool so no writer can be mid-commit while
@@ -2603,7 +2629,7 @@ async fn restore_db_backup(
                 tmp = tmp_file,
                 live = db_file
             );
-            BookieError::IoError {
+            ClankbookError::IoError {
                 message: format!("Atomic rename failed: {err}"),
             }
         })?;
@@ -2628,7 +2654,7 @@ async fn restore_db_backup(
 }
 
 #[tauri::command]
-async fn s3_delete_file(config: S3Config, key: String) -> Result<(), BookieError> {
+async fn s3_delete_file(config: S3Config, key: String) -> Result<(), ClankbookError> {
     info!("S3 delete: key={key}");
     let client = config.build_client()?;
 
@@ -2636,7 +2662,7 @@ async fn s3_delete_file(config: S3Config, key: String) -> Result<(), BookieError
         client.delete_object(&key).map_err(|e| {
             error!("S3 delete failed: key={key}, {e}");
             // S3Unreachable: catch-all at the delete boundary.
-            BookieError::S3Unreachable
+            ClankbookError::S3Unreachable
         })?;
 
         info!("S3 delete successful: key={key}");
@@ -2650,7 +2676,7 @@ fn s3_presign_download_url(
     config: S3Config,
     key: String,
     expires_in_seconds: u64,
-) -> Result<String, BookieError> {
+) -> Result<String, ClankbookError> {
     info!("Presigned URL: key={key}, expires_in={expires_in_seconds}s");
     let client = config.build_client()?;
 
@@ -2660,7 +2686,7 @@ fn s3_presign_download_url(
         .presign_get(&key, Duration::from_secs(expires_in_seconds))
         .map_err(|e| {
             error!("Presigned URL failed: key={key}, {e}");
-            BookieError::Unknown {
+            ClankbookError::Unknown {
                 message: format!("Presigning failed: {e}"),
             }
         })?;
@@ -2682,12 +2708,12 @@ struct S3Credentials {
 fn store_s3_credentials(
     access_key_id: String,
     secret_access_key: String,
-) -> Result<(), BookieError> {
+) -> Result<(), ClankbookError> {
     if access_key_id.is_empty() || secret_access_key.is_empty() {
         // Empty-input validation does not match any domain variant; the
         // catch-all preserves the operator-facing message for the log and
         // for any future TS surfacing in OBS-2.c.
-        return Err(BookieError::Unknown {
+        return Err(ClankbookError::Unknown {
             message: "Access Key ID and Secret Access Key must not be empty".to_string(),
         });
     }
@@ -2716,7 +2742,7 @@ fn store_s3_credentials(
     if readback != json {
         // Persisted bytes differ from what we wrote — treat as a
         // keyring backend malfunction.
-        return Err(BookieError::KeyringUnavailable);
+        return Err(ClankbookError::KeyringUnavailable);
     }
 
     info!("S3 credentials stored and verified in keyring successfully");
@@ -2724,7 +2750,7 @@ fn store_s3_credentials(
 }
 
 #[tauri::command(async)]
-fn get_s3_credentials() -> Result<S3Credentials, BookieError> {
+fn get_s3_credentials() -> Result<S3Credentials, ClankbookError> {
     info!("Reading S3 credentials from keyring");
     // `?` uses `From<keyring_core::error::Error>` -> `KeyringUnavailable`.
     let entry = keyring_core::Entry::new(KEYRING_SERVICE, KEYRING_USER)?;
@@ -2746,30 +2772,30 @@ fn get_s3_credentials() -> Result<S3Credentials, BookieError> {
         }
         Err(keyring_core::error::Error::NoEntry) => {
             // The "absent credentials" case is not a keyring malfunction —
-            // BookieError currently has no dedicated "missing entry" variant,
+            // ClankbookError currently has no dedicated "missing entry" variant,
             // so we route through the catch-all and preserve the legacy
             // sentinel string. `frontend src/lib/db/settings.ts` simply logs
             // and ignores this error, so behaviour is unchanged. (OBS-2.c
-            // can introduce a typed variant when it mirrors BookieError to TS.)
+            // can introduce a typed variant when it mirrors ClankbookError to TS.)
             warn!("No S3 credentials found in keyring");
-            Err(BookieError::Unknown {
+            Err(ClankbookError::Unknown {
                 message: "no_entry".to_string(),
             })
         }
         Err(e) => {
             warn!("Keyring read error: {e}");
-            Err(BookieError::from(e))
+            Err(ClankbookError::from(e))
         }
     }
 }
 
-// --- Keyring commands for the bookie Cloud session token ---
+// --- Keyring commands for the Clankbook Cloud session token ---
 
 const KEYRING_CLOUD_USER: &str = "cloud_session";
 
 /// The stored session token, `None` when signed out.
 #[tauri::command(async)]
-fn get_cloud_token() -> Result<Option<String>, BookieError> {
+fn get_cloud_token() -> Result<Option<String>, ClankbookError> {
     match keyring_core::Entry::new(KEYRING_SERVICE, KEYRING_CLOUD_USER)?.get_password() {
         Ok(token) => Ok(Some(token)),
         Err(keyring_core::error::Error::NoEntry) => Ok(None),
@@ -2779,12 +2805,12 @@ fn get_cloud_token() -> Result<Option<String>, BookieError> {
 
 /// Stores the session token, or deletes it with `None` (sign-out).
 #[tauri::command(async)]
-fn set_cloud_token(token: Option<String>) -> Result<(), BookieError> {
+fn set_cloud_token(token: Option<String>) -> Result<(), ClankbookError> {
     let entry = keyring_core::Entry::new(KEYRING_SERVICE, KEYRING_CLOUD_USER)?;
     match token {
         Some(t) if !t.is_empty() => entry.set_password(&t)?,
         Some(_) => {
-            return Err(BookieError::Unknown {
+            return Err(ClankbookError::Unknown {
                 message: "Session token must not be empty".to_string(),
             })
         }
@@ -2800,7 +2826,7 @@ fn set_cloud_token(token: Option<String>) -> Result<(), BookieError> {
 
 const KEYRING_AI_USER: &str = "ai_api_key";
 
-fn ai_key() -> Result<Option<String>, BookieError> {
+fn ai_key() -> Result<Option<String>, ClankbookError> {
     match keyring_core::Entry::new(KEYRING_SERVICE, KEYRING_AI_USER)?.get_password() {
         Ok(key) => Ok(Some(key)),
         Err(keyring_core::error::Error::NoEntry) => Ok(None),
@@ -2809,13 +2835,13 @@ fn ai_key() -> Result<Option<String>, BookieError> {
 }
 
 #[tauri::command(async)]
-fn has_ai_key() -> Result<bool, BookieError> {
+fn has_ai_key() -> Result<bool, ClankbookError> {
     Ok(ai_key()?.is_some())
 }
 
 /// Stores the provider API key, or deletes it with `None`/empty.
 #[tauri::command(async)]
-fn set_ai_key(key: Option<String>) -> Result<(), BookieError> {
+fn set_ai_key(key: Option<String>) -> Result<(), ClankbookError> {
     let entry = keyring_core::Entry::new(KEYRING_SERVICE, KEYRING_AI_USER)?;
     match key.as_deref().map(str::trim) {
         Some(k) if !k.is_empty() => entry.set_password(k)?,
@@ -2833,7 +2859,7 @@ const KEYRING_SMTP_USER: &str = "smtp_password";
 
 /// Stores the SMTP password, or deletes it with `None`/empty.
 #[tauri::command(async)]
-fn set_smtp_password(password: Option<String>) -> Result<(), BookieError> {
+fn set_smtp_password(password: Option<String>) -> Result<(), ClankbookError> {
     let entry = keyring_core::Entry::new(KEYRING_SERVICE, KEYRING_SMTP_USER)?;
     match password.as_deref() {
         Some(p) if !p.is_empty() => entry.set_password(p)?,
@@ -2848,7 +2874,7 @@ fn set_smtp_password(password: Option<String>) -> Result<(), BookieError> {
 /// Sends one mail with the saved password. Logs the server only: recipient,
 /// subject and text are customer data.
 #[tauri::command]
-async fn smtp_send(mail: smtp::SmtpMail) -> Result<(), BookieError> {
+async fn smtp_send(mail: smtp::SmtpMail) -> Result<(), ClankbookError> {
     run_blocking(move || {
         let password =
             match keyring_core::Entry::new(KEYRING_SERVICE, KEYRING_SMTP_USER)?.get_password() {
@@ -2859,7 +2885,7 @@ async fn smtp_send(mail: smtp::SmtpMail) -> Result<(), BookieError> {
         info!("SMTP send: host={} port={}", mail.host, mail.port);
         smtp::send(&mail, password).map_err(|message| {
             warn!("SMTP send failed: {message}");
-            BookieError::Unknown { message }
+            ClankbookError::Unknown { message }
         })
     })
     .await
@@ -2874,25 +2900,27 @@ struct AiExtractArgs {
     mime_type: String,
 }
 
-fn ai_error(message: impl Into<String>) -> BookieError {
-    BookieError::Unknown {
+fn ai_error(message: impl Into<String>) -> ClankbookError {
+    ClankbookError::Unknown {
         message: message.into(),
     }
 }
 
 /// Raw-body IPC like `put_presigned_url`: the receipt bytes are the body,
-/// the provider settings ride in `x-bookie-args`. Returns the model's answer
+/// the provider settings ride in `x-clankbook-args`. Returns the model's answer
 /// text; the frontend parses the JSON out of it.
 #[tauri::command]
-async fn ai_extract_invoice(request: tauri::ipc::Request<'_>) -> Result<String, BookieError> {
+async fn ai_extract_invoice(request: tauri::ipc::Request<'_>) -> Result<String, ClankbookError> {
     let args: AiExtractArgs = request
         .headers()
-        .get("x-bookie-args")
+        .get("x-clankbook-args")
         .and_then(|v| v.to_str().ok())
         .and_then(|v| {
             serde_json::from_str(&percent_encoding::percent_decode_str(v).decode_utf8_lossy()).ok()
         })
-        .ok_or_else(|| ai_error("ai_extract_invoice: missing or invalid x-bookie-args header"))?;
+        .ok_or_else(|| {
+            ai_error("ai_extract_invoice: missing or invalid x-clankbook-args header")
+        })?;
     let tauri::ipc::InvokeBody::Raw(data) = request.body() else {
         return Err(ai_error("ai_extract_invoice: expected raw body"));
     };
@@ -2926,7 +2954,7 @@ struct AiCompleteArgs {
 /// Text-only completion for the chat panel: same provider config and key
 /// as receipt extraction, no file. Returns the model's answer text.
 #[tauri::command]
-async fn ai_complete(args: AiCompleteArgs) -> Result<String, BookieError> {
+async fn ai_complete(args: AiCompleteArgs) -> Result<String, ClankbookError> {
     run_blocking(move || {
         let key = ai_key_for(&args.provider)?;
         let req = ai::build_text_request(
@@ -2944,7 +2972,7 @@ async fn ai_complete(args: AiCompleteArgs) -> Result<String, BookieError> {
 }
 
 /// The keyring key; every provider but Ollama needs one.
-fn ai_key_for(provider: &str) -> Result<Option<String>, BookieError> {
+fn ai_key_for(provider: &str) -> Result<Option<String>, ClankbookError> {
     let key = ai_key()?;
     if key.is_none() && provider != "ollama" {
         return Err(ai_error("Kein KI-API-Key hinterlegt (Einstellungen → KI)."));
@@ -2953,7 +2981,7 @@ fn ai_key_for(provider: &str) -> Result<Option<String>, BookieError> {
 }
 
 /// Posts one provider request and returns the answer text (blocking; call inside `run_blocking`).
-fn ai_send(provider: &str, req: ai::AiRequest) -> Result<String, BookieError> {
+fn ai_send(provider: &str, req: ai::AiRequest) -> Result<String, ClankbookError> {
     let agent: ureq::Agent = ureq::Agent::config_builder()
         .http_status_as_error(false)
         .timeout_connect(Some(Duration::from_secs(10)))
@@ -3095,7 +3123,7 @@ mod atomic_restore_helper_tests {
             .duration_since(std::time::UNIX_EPOCH)
             .unwrap()
             .as_nanos();
-        let dir = std::env::temp_dir().join(format!("bookie-rel1c-{label}-{nanos}"));
+        let dir = std::env::temp_dir().join(format!("clankbook-rel1c-{label}-{nanos}"));
         fs::create_dir_all(&dir).expect("create tmpdir");
         dir
     }
@@ -3104,27 +3132,27 @@ mod atomic_restore_helper_tests {
     fn db_file_matches_tauri_plugin_sql_resolution() {
         // tauri-plugin-sql (wrapper.rs `path_mapper`) opens
         // `app_config_dir()` + the part of DB_URL after `sqlite:`.
-        let dir = PathBuf::from("/home/u/.config/app.bookie");
+        let dir = PathBuf::from("/home/u/.config/app.clankbook");
         assert_eq!(
             super::db_file_in(&dir),
-            PathBuf::from("/home/u/.config/app.bookie/bookie.db")
+            PathBuf::from("/home/u/.config/app.clankbook/clankbook.db")
         );
     }
 
     #[test]
     fn restore_tmp_appends_suffix_in_same_parent() {
-        let p = PathBuf::from("/foo/bar/bookie.db");
+        let p = PathBuf::from("/foo/bar/clankbook.db");
         let tmp = restore_tmp_path(&p);
-        assert_eq!(tmp, PathBuf::from("/foo/bar/bookie.db.restore.tmp"));
+        assert_eq!(tmp, PathBuf::from("/foo/bar/clankbook.db.restore.tmp"));
         assert_eq!(tmp.parent(), p.parent());
     }
 
     #[test]
     fn restore_tmp_does_not_replace_extension() {
         // Critically, we must NOT use `.with_extension(...)` because that
-        // would replace `.db` with `.restore.tmp` and yield `bookie.restore.tmp`
+        // would replace `.db` with `.restore.tmp` and yield `clankbook.restore.tmp`
         // — losing the `.db` and confusing operators.
-        let p = PathBuf::from("/var/lib/app/bookie.db");
+        let p = PathBuf::from("/var/lib/app/clankbook.db");
         let tmp = restore_tmp_path(&p);
         assert!(
             tmp.file_name()
@@ -3137,25 +3165,25 @@ mod atomic_restore_helper_tests {
 
     #[test]
     fn restore_tmp_handles_filename_only() {
-        let p = PathBuf::from("bookie.db");
+        let p = PathBuf::from("clankbook.db");
         let tmp = restore_tmp_path(&p);
-        assert_eq!(tmp, PathBuf::from("bookie.db.restore.tmp"));
+        assert_eq!(tmp, PathBuf::from("clankbook.db.restore.tmp"));
     }
 
     #[test]
     fn wal_shm_siblings_match_sqlite_naming() {
-        let p = PathBuf::from("/foo/bar/bookie.db");
+        let p = PathBuf::from("/foo/bar/clankbook.db");
         let (wal, shm) = wal_shm_sibling_paths(&p);
-        assert_eq!(wal, PathBuf::from("/foo/bar/bookie.db-wal"));
-        assert_eq!(shm, PathBuf::from("/foo/bar/bookie.db-shm"));
+        assert_eq!(wal, PathBuf::from("/foo/bar/clankbook.db-wal"));
+        assert_eq!(shm, PathBuf::from("/foo/bar/clankbook.db-shm"));
     }
 
     #[test]
     fn wal_shm_siblings_handles_filename_only() {
-        let p = PathBuf::from("bookie.db");
+        let p = PathBuf::from("clankbook.db");
         let (wal, shm) = wal_shm_sibling_paths(&p);
-        assert_eq!(wal, PathBuf::from("bookie.db-wal"));
-        assert_eq!(shm, PathBuf::from("bookie.db-shm"));
+        assert_eq!(wal, PathBuf::from("clankbook.db-wal"));
+        assert_eq!(shm, PathBuf::from("clankbook.db-shm"));
     }
 
     #[test]
@@ -3186,7 +3214,7 @@ mod atomic_restore_helper_tests {
         // create a fake live DB plus -wal / -shm, run the cleanup primitive,
         // and assert only the live DB remains.
         let dir = unique_tmpdir("wal-shm-cleanup");
-        let live = dir.join("bookie.db");
+        let live = dir.join("clankbook.db");
         let (wal, shm) = wal_shm_sibling_paths(&live);
         fs::write(&live, b"live").unwrap();
         fs::write(&wal, b"wal").unwrap();
@@ -3210,7 +3238,7 @@ mod atomic_restore_helper_tests {
         // The end-to-end shape of step 8: tmp + live both exist, after
         // swap the live path holds tmp's bytes and the tmp path is gone.
         let dir = unique_tmpdir("swap");
-        let live = dir.join("bookie.db");
+        let live = dir.join("clankbook.db");
         let tmp = restore_tmp_path(&live);
         fs::write(&live, b"OLD-BYTES").unwrap();
         fs::write(&tmp, b"NEW-BYTES").unwrap();
@@ -3228,7 +3256,7 @@ mod atomic_restore_helper_tests {
         // First-time restore on a fresh install: no live DB yet. Rename must
         // still succeed and create the live file.
         let dir = unique_tmpdir("swap-fresh");
-        let live = dir.join("bookie.db");
+        let live = dir.join("clankbook.db");
         let tmp = restore_tmp_path(&live);
         fs::write(&tmp, b"NEW-BYTES").unwrap();
         assert!(!live.exists());
@@ -3246,7 +3274,7 @@ mod atomic_restore_helper_tests {
         // least assert it does not error against a real, existing directory.
         // On Windows this is a documented no-op.
         let dir = unique_tmpdir("fsync");
-        let child = dir.join("bookie.db");
+        let child = dir.join("clankbook.db");
         fs::write(&child, b"x").unwrap();
         fsync_parent_dir(&child).expect("fsync_parent_dir must succeed for an existing parent");
         let _ = fs::remove_dir_all(&dir);
@@ -3256,7 +3284,7 @@ mod atomic_restore_helper_tests {
     fn fsync_parent_dir_tolerates_filename_only() {
         // No parent component at all: must not error (we treat empty parent
         // as "nothing to sync").
-        let p = PathBuf::from("bookie.db");
+        let p = PathBuf::from("clankbook.db");
         fsync_parent_dir(&p).expect("fsync_parent_dir must tolerate a parentless path");
     }
 }
@@ -3265,7 +3293,7 @@ mod atomic_restore_helper_tests {
 mod s3_round_trip {
     //! Real S3 round-trip tests against a local MinIO instance.
     //!
-    //! Gated by env var `BOOKIE_TEST_S3=1`. The pre-push script
+    //! Gated by env var `CLANKBOOK_TEST_S3=1`. The pre-push script
     //! (`scripts/test-all.sh`) starts MinIO and sets this var. Without it
     //! these tests are skipped (silently OK) so a bare `cargo test` does not
     //! hang on a missing Docker container.
@@ -3275,11 +3303,16 @@ mod s3_round_trip {
     const REGION: &str = "us-east-1";
     const ACCESS_KEY: &str = "minioadmin";
     const SECRET_KEY: &str = "minioadmin";
-    const BUCKET: &str = "bookie-test";
+    const BUCKET: &str = "clankbook-test";
 
     fn skip_if_disabled() -> bool {
-        if std::env::var("BOOKIE_TEST_S3").ok().as_deref() != Some("1") {
-            eprintln!("skipping: set BOOKIE_TEST_S3=1 with MinIO running to enable");
+        if std::env::var("CLANKBOOK_TEST_S3")
+            .or_else(|_| std::env::var("BOOKIE_TEST_S3"))
+            .ok()
+            .as_deref()
+            != Some("1")
+        {
+            eprintln!("skipping: set CLANKBOOK_TEST_S3=1 with MinIO running to enable");
             return true;
         }
         false
@@ -3358,7 +3391,7 @@ mod s3_round_trip {
             return;
         }
         ensure_bucket();
-        let key = unique_key("backups/bookie.db");
+        let key = unique_key("backups/clankbook.db");
         // Build a fake SQLite payload: the magic header + arbitrary bytes.
         let mut data = SQLITE_MAGIC.to_vec();
         data.extend_from_slice(b"the rest of the database");
@@ -3487,14 +3520,14 @@ pub struct FrontendLogEntry {
 
 /// OBS-1.c: forward a frontend log line into the Rust tracing pipeline so it
 /// lands in the same daily-rotated JSON-line file the backend writes to. We
-/// emit through `tracing::event!` with `target = "bookie::frontend"` so the
-/// existing `bookie=debug` env-filter accepts the event regardless of level.
+/// emit through `tracing::event!` with `target = "clankbook::frontend"` so the
+/// existing `clankbook=debug` env-filter accepts the event regardless of level.
 ///
 /// The command is best-effort and infallible from the caller's perspective:
 /// the frontend invokes it fire-and-forget on warn/error and a failure here
 /// must not break user-facing flows.
 #[tauri::command]
-fn append_frontend_log(entry: FrontendLogEntry) -> Result<(), BookieError> {
+fn append_frontend_log(entry: FrontendLogEntry) -> Result<(), ClankbookError> {
     let data_json = entry
         .data
         .as_ref()
@@ -3502,7 +3535,7 @@ fn append_frontend_log(entry: FrontendLogEntry) -> Result<(), BookieError> {
         .unwrap_or_default();
     match entry.level.as_str() {
         "error" => tracing::event!(
-            target: "bookie::frontend",
+            target: "clankbook::frontend",
             tracing::Level::ERROR,
             module = %entry.module,
             ts = %entry.timestamp,
@@ -3511,7 +3544,7 @@ fn append_frontend_log(entry: FrontendLogEntry) -> Result<(), BookieError> {
             entry.message
         ),
         "warn" => tracing::event!(
-            target: "bookie::frontend",
+            target: "clankbook::frontend",
             tracing::Level::WARN,
             module = %entry.module,
             ts = %entry.timestamp,
@@ -3520,7 +3553,7 @@ fn append_frontend_log(entry: FrontendLogEntry) -> Result<(), BookieError> {
             entry.message
         ),
         "info" => tracing::event!(
-            target: "bookie::frontend",
+            target: "clankbook::frontend",
             tracing::Level::INFO,
             module = %entry.module,
             ts = %entry.timestamp,
@@ -3530,7 +3563,7 @@ fn append_frontend_log(entry: FrontendLogEntry) -> Result<(), BookieError> {
         ),
         // "debug" or anything unknown: bucket to debug so we never silently drop.
         _ => tracing::event!(
-            target: "bookie::frontend",
+            target: "clankbook::frontend",
             tracing::Level::DEBUG,
             module = %entry.module,
             ts = %entry.timestamp,
@@ -3551,27 +3584,30 @@ fn append_frontend_log(entry: FrontendLogEntry) -> Result<(), BookieError> {
 ///
 /// `max_lines` is hard-capped at 1000 to keep the IPC payload bounded.
 #[tauri::command]
-async fn read_log_tail(app: AppHandle, max_lines: usize) -> Result<Vec<String>, BookieError> {
+async fn read_log_tail(app: AppHandle, max_lines: usize) -> Result<Vec<String>, ClankbookError> {
     run_blocking(move || {
         let cap = max_lines.min(1000);
-        let log_dir = app.path().app_log_dir().map_err(|e| BookieError::IoError {
-            message: format!("Failed to resolve app log dir: {e}"),
-        })?;
+        let log_dir = app
+            .path()
+            .app_log_dir()
+            .map_err(|e| ClankbookError::IoError {
+                message: format!("Failed to resolve app log dir: {e}"),
+            })?;
 
         if !log_dir.exists() {
             return Ok(Vec::new());
         }
 
         let mut log_files: Vec<(std::time::SystemTime, PathBuf)> = fs::read_dir(&log_dir)
-            .map_err(|e| BookieError::IoError {
+            .map_err(|e| ClankbookError::IoError {
                 message: format!("Failed to read log dir: {e}"),
             })?
             .filter_map(|entry| entry.ok())
             .filter_map(|entry| {
                 let path = entry.path();
-                // tracing-appender writes `bookie.<YYYY-MM-DD>.log`.
+                // tracing-appender writes `clankbook.<YYYY-MM-DD>.log`.
                 let name = path.file_name()?.to_string_lossy().into_owned();
-                if !name.starts_with("bookie.") || !name.ends_with(".log") {
+                if !name.starts_with("clankbook.") || !name.ends_with(".log") {
                     return None;
                 }
                 let mtime = entry.metadata().ok()?.modified().ok()?;
@@ -3629,7 +3665,7 @@ mod frontend_log_tests {
 
     #[test]
     fn tail_lines_returns_newest_first_across_window_growth() {
-        let path = std::env::temp_dir().join(format!("bookie-tail-{}.log", std::process::id()));
+        let path = std::env::temp_dir().join(format!("clankbook-tail-{}.log", std::process::id()));
         // ~1 MB of 100-byte lines forces the 256 KB window to grow.
         let body: String = (0..10_000).map(|i| format!("{i:099}\n")).collect();
         fs::write(&path, format!("{body}\n")).unwrap();
@@ -3682,9 +3718,9 @@ mod frontend_log_tests {
 /// 2. A JSON-line layer that writes to a daily-rotating file in `app_log_dir`,
 ///    retaining the last 14 files. The file layout produced by
 ///    `RollingFileAppender::builder()` is
-///    `<app_log_dir>/bookie.<YYYY-MM-DD>.log`.
+///    `<app_log_dir>/clankbook.<YYYY-MM-DD>.log`.
 ///
-/// `RUST_LOG` controls verbosity; absent, we default to `info,bookie=debug` in
+/// `RUST_LOG` controls verbosity; absent, we default to `info,clankbook=debug` in
 /// debug builds and plain `info` in release builds.
 ///
 /// Existing `log::info!`/`log::warn!`/`log::error!` calls are bridged into
@@ -3700,7 +3736,7 @@ pub fn init_tracing(log_dir: &std::path::Path) -> Result<WorkerGuard, Box<dyn st
     fs::create_dir_all(log_dir)?;
 
     let file_appender = RollingBuilder::new()
-        .filename_prefix("bookie")
+        .filename_prefix("clankbook")
         .filename_suffix("log")
         .rotation(Rotation::DAILY)
         .max_log_files(14)
@@ -3726,7 +3762,7 @@ pub fn init_tracing(log_dir: &std::path::Path) -> Result<WorkerGuard, Box<dyn st
             .unwrap_or_else(|| {
                 let targets = Targets::new().with_default(LevelFilter::INFO);
                 if cfg!(debug_assertions) {
-                    targets.with_target("bookie", LevelFilter::DEBUG)
+                    targets.with_target("clankbook", LevelFilter::DEBUG)
                 } else {
                     targets
                 }
@@ -3762,9 +3798,9 @@ pub fn init_tracing(log_dir: &std::path::Path) -> Result<WorkerGuard, Box<dyn st
 }
 
 /// Compute today's log file path in the same naming scheme produced by
-/// `tracing_appender::rolling::Builder::filename_prefix("bookie")`,
+/// `tracing_appender::rolling::Builder::filename_prefix("clankbook")`,
 /// `filename_suffix("log")`, `Rotation::DAILY` — i.e.
-/// `<log_dir>/bookie.<YYYY-MM-DD>.log`.
+/// `<log_dir>/clankbook.<YYYY-MM-DD>.log`.
 ///
 /// The panic hook writes directly to this file (bypassing the non-blocking
 /// `tracing-appender` worker) so the JSON line is durable on disk *before*
@@ -3776,7 +3812,7 @@ fn panic_log_path(log_dir: &Path, now: SystemTime) -> PathBuf {
         .map(|d| d.as_secs())
         .unwrap_or(0);
     let (y, m, d) = unix_seconds_to_ymd_utc(secs);
-    log_dir.join(format!("bookie.{y:04}-{m:02}-{d:02}.log"))
+    log_dir.join(format!("clankbook.{y:04}-{m:02}-{d:02}.log"))
 }
 
 /// Format a `SystemTime` as an RFC 3339 / ISO 8601 UTC timestamp with second
@@ -3853,7 +3889,7 @@ fn build_panic_json_line(
 ///
 /// 1. Captures the panic message, location, and backtrace.
 /// 2. Serialises a single JSON line tagged `level="panic"` and appends it
-///    to today's log file (`<log_dir>/bookie.<YYYY-MM-DD>.log`), matching
+///    to today's log file (`<log_dir>/clankbook.<YYYY-MM-DD>.log`), matching
 ///    the file produced by `tracing-appender`'s daily rotation.
 /// 3. Calls `flush()` *before* returning so the bytes are durable on disk
 ///    even though the release profile sets `panic = "abort"` (which would
@@ -3955,7 +3991,7 @@ mod panic_hook_tests {
         let p = panic_log_path(dir, t);
         assert_eq!(
             p,
-            std::path::PathBuf::from("/tmp/logs/bookie.2026-05-10.log")
+            std::path::PathBuf::from("/tmp/logs/clankbook.2026-05-10.log")
         );
     }
 
@@ -3993,8 +4029,8 @@ mod panic_hook_tests {
     #[test]
     fn append_and_flush_writes_and_creates_parent() {
         let tmp =
-            std::env::temp_dir().join(format!("bookie-panic-hook-test-{}", std::process::id()));
-        let nested = tmp.join("nested").join("bookie.test.log");
+            std::env::temp_dir().join(format!("clankbook-panic-hook-test-{}", std::process::id()));
+        let nested = tmp.join("nested").join("clankbook.test.log");
         // Clean up any previous run.
         let _ = std::fs::remove_dir_all(&tmp);
 
@@ -4009,44 +4045,70 @@ mod panic_hook_tests {
     }
 }
 
-/// Moves the sibling `<LEGACY_ID>` directory to `dir` unless `dir` already
-/// holds something. A rename, so `bookie.db` and its WAL move together.
+/// Moves the newest existing sibling `<LEGACY_IDS>` directory to `dir` unless
+/// `dir` already holds something. A rename, so the SQLite DB and its WAL move together.
 fn move_legacy_dir(dir: &Path) -> std::io::Result<bool> {
-    let legacy = dir.with_file_name(LEGACY_ID);
-    if !legacy.is_dir() {
+    if dir.exists() && fs::read_dir(dir)?.next().is_some() {
         return Ok(false);
     }
-    if dir.exists() {
-        if fs::read_dir(dir)?.next().is_some() {
-            return Ok(false);
+    for legacy_id in LEGACY_IDS {
+        let legacy = dir.with_file_name(legacy_id);
+        if !legacy.is_dir() {
+            continue;
         }
-        fs::remove_dir(dir)?;
+        if dir.exists() {
+            fs::remove_dir(dir)?;
+        }
+        fs::rename(&legacy, dir)?;
+        return Ok(true);
     }
-    fs::rename(&legacy, dir)?;
+    Ok(false)
+}
+
+/// Renames `bookie.db` (plus any `-wal` / `-shm` siblings) to `clankbook.db`
+/// inside `dir` unless `clankbook.db` already exists.
+fn move_legacy_db_file(dir: &Path) -> std::io::Result<bool> {
+    let new_db = db_file_in(dir);
+    let old_db = dir.join(LEGACY_DB_FILE);
+    if new_db.exists() || !old_db.is_file() {
+        return Ok(false);
+    }
+    fs::rename(&old_db, &new_db)?;
+    let (old_wal, old_shm) = wal_shm_sibling_paths(&old_db);
+    let (new_wal, new_shm) = wal_shm_sibling_paths(&new_db);
+    if old_wal.exists() {
+        fs::rename(&old_wal, &new_wal)?;
+    }
+    if old_shm.exists() {
+        fs::rename(&old_shm, &new_shm)?;
+    }
     Ok(true)
 }
 
-/// Copies a keyring entry from `LEGACY_ID` to `KEYRING_SERVICE` if only the
-/// old one exists, then deletes the old one.
+/// Copies a keyring entry from `LEGACY_IDS` (newest first) to `KEYRING_SERVICE`
+/// if only an old one exists, then deletes the old one.
 fn move_legacy_keyring_entry(user: &str) -> Result<(), keyring_core::error::Error> {
     let new = keyring_core::Entry::new(KEYRING_SERVICE, user)?;
     if !matches!(new.get_password(), Err(keyring_core::error::Error::NoEntry)) {
         return Ok(());
     }
-    let old = keyring_core::Entry::new(LEGACY_ID, user)?;
-    match old.get_password() {
-        Ok(secret) => {
-            new.set_password(&secret)?;
-            old.delete_credential()
+    for legacy_id in LEGACY_IDS {
+        let old = keyring_core::Entry::new(legacy_id, user)?;
+        match old.get_password() {
+            Ok(secret) => {
+                new.set_password(&secret)?;
+                return old.delete_credential();
+            }
+            Err(keyring_core::error::Error::NoEntry) => continue,
+            Err(e) => return Err(e),
         }
-        Err(keyring_core::error::Error::NoEntry) => Ok(()),
-        Err(e) => Err(e),
     }
+    Ok(())
 }
 
-/// Moves data of installs from before the identifier change. A plugin so it
-/// runs before tauri-plugin-sql preloads `bookie.db` in its own setup; the
-/// tracing subscriber is not up yet, hence `eprintln!`.
+/// Moves data of installs from before the identifier / rename change. A plugin
+/// so it runs before tauri-plugin-sql preloads `clankbook.db` in its own setup;
+/// the tracing subscriber is not up yet, hence `eprintln!`.
 fn legacy_id_plugin<R: tauri::Runtime>() -> tauri::plugin::TauriPlugin<R> {
     tauri::plugin::Builder::new("legacy-id")
         .setup(|app, _api| {
@@ -4065,8 +4127,20 @@ fn legacy_id_plugin<R: tauri::Runtime>() -> tauri::plugin::TauriPlugin<R> {
                     Ok(false) => {}
                     Err(e) => eprintln!("failed to move legacy data dir to {}: {e}", dir.display()),
                 }
+                match move_legacy_db_file(&dir) {
+                    Ok(true) => eprintln!("renamed legacy database in {}", dir.display()),
+                    Ok(false) => {}
+                    Err(e) => {
+                        eprintln!("failed to rename legacy database in {}: {e}", dir.display())
+                    }
+                }
             }
-            for user in [KEYRING_USER, KEYRING_CLOUD_USER] {
+            for user in [
+                KEYRING_USER,
+                KEYRING_CLOUD_USER,
+                KEYRING_AI_USER,
+                KEYRING_SMTP_USER,
+            ] {
                 if let Err(e) = move_legacy_keyring_entry(user) {
                     eprintln!("failed to move legacy keyring entry {user}: {e}");
                 }
@@ -4114,8 +4188,8 @@ pub fn run() {
     }
 
     tauri::Builder::default()
-        // REL-4.b: single-instance lock. Bookie's SQLite DB runs in WAL mode;
-        // two processes opening the same `bookie.db` race on the WAL/SHM files
+        // REL-4.b: single-instance lock. Clankbook's SQLite DB runs in WAL mode;
+        // two processes opening the same `clankbook.db` race on the WAL/SHM files
         // and surface `database is locked` errors (see `docs/operations.md`
         // §5.3). Register this plugin *first* so the second invocation is
         // refused before any other plugin (notably tauri-plugin-sql) tries to
@@ -4163,7 +4237,7 @@ pub fn run() {
                     // writes a JSON line tagged level="panic" then aborts,
                     // preserving the release profile's `panic = "abort"`.
                     install_panic_hook(log_dir.clone());
-                    info!("Bookie starting (log_dir={})", log_dir.display());
+                    info!("Clankbook starting (log_dir={})", log_dir.display());
                 }
                 Err(err) => {
                     // Logger setup failed — fall back to a plain stdout fmt
@@ -4172,13 +4246,13 @@ pub fn run() {
                     // yet at this point.
                     eprintln!("tracing init failed, falling back to stdout-only logging: {err}");
                     let _ = tracing_subscriber::fmt().try_init();
-                    info!("Bookie starting (file logging disabled)");
+                    info!("Clankbook starting (file logging disabled)");
                 }
             }
             // PERF-4 (#275): WAL is persistent on the file, so set it once
             // here before the frontend's `Database.load`. Can't live in a
             // migration (those run inside a transaction). Path is where
-            // tauri-plugin-sql opens `sqlite:bookie.db` (see `db_path`).
+            // tauri-plugin-sql opens `sqlite:clankbook.db` (see `db_path`).
             match db_path(app.handle()) {
                 Ok(db_file) => {
                     if let Err(e) = enable_wal(&db_file) {
@@ -4230,14 +4304,14 @@ pub fn run() {
             // by a newer build), so use a bare native dialog before aborting.
             let msg = e.to_string();
             let hint = if msg.contains("missing in the resolved migrations") {
-                "Die Datenbank wurde von einer neueren Bookie-Version aktualisiert. \
-                 Bitte Bookie auf die neueste Version aktualisieren."
+                "Die Datenbank wurde von einer neueren Clankbook-Version aktualisiert. \
+                 Bitte Clankbook auf die neueste Version aktualisieren."
             } else {
-                "Bookie konnte nicht gestartet werden."
+                "Clankbook konnte nicht gestartet werden."
             };
             rfd::MessageDialog::new()
                 .set_level(rfd::MessageLevel::Error)
-                .set_title("Bookie")
+                .set_title("Clankbook")
                 .set_description(format!("{hint}\n\n{msg}"))
                 .show();
             panic!("error while running tauri application: {msg}");
@@ -4494,7 +4568,7 @@ mod s3_endpoint_validation_wiring_tests {
         let err = cfg_with_endpoint("http://example.com")
             .build_client()
             .expect_err("plaintext non-localhost endpoint must be rejected");
-        assert!(matches!(err, BookieError::S3EndpointInvalid));
+        assert!(matches!(err, ClankbookError::S3EndpointInvalid));
     }
 
     #[test]
@@ -4502,7 +4576,7 @@ mod s3_endpoint_validation_wiring_tests {
         let err = cfg_with_endpoint("https//typo.example")
             .build_client()
             .expect_err("malformed URL must be rejected");
-        assert!(matches!(err, BookieError::S3EndpointInvalid));
+        assert!(matches!(err, ClankbookError::S3EndpointInvalid));
     }
 
     #[test]
@@ -4510,7 +4584,7 @@ mod s3_endpoint_validation_wiring_tests {
         let err = cfg_with_endpoint("ftp://example.com")
             .build_client()
             .expect_err("non-http(s) scheme must be rejected");
-        assert!(matches!(err, BookieError::S3EndpointInvalid));
+        assert!(matches!(err, ClankbookError::S3EndpointInvalid));
     }
 
     #[test]
@@ -4559,7 +4633,7 @@ mod s3_endpoint_validation_wiring_tests {
         let err = s3_test_connection(cfg_with_endpoint("http://example.com"))
             .await
             .expect_err("plaintext remote endpoint must be rejected");
-        assert!(matches!(err, BookieError::S3EndpointInvalid));
+        assert!(matches!(err, ClankbookError::S3EndpointInvalid));
     }
 
     #[tokio::test]
@@ -4567,6 +4641,6 @@ mod s3_endpoint_validation_wiring_tests {
         let err = s3_test_connection(cfg_with_endpoint("https//typo.example"))
             .await
             .expect_err("malformed URL must be rejected");
-        assert!(matches!(err, BookieError::S3EndpointInvalid));
+        assert!(matches!(err, ClankbookError::S3EndpointInvalid));
     }
 }

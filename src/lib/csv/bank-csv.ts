@@ -4,6 +4,8 @@
  * "Amount (EUR)",...). Comma-separated, dot decimal, ISO dates.
  */
 
+import { getStorageItem } from "../storage";
+
 export interface BankTransaction {
   booking_date: string;
   value_date: string | null;
@@ -140,12 +142,13 @@ export function undecidedPartners(
   return [...by.values()].sort((a, b) => b.count - a.count);
 }
 
-const SPACES_KEY = "bookie.datevSpaces";
+const SPACES_KEY = "clankbook.datevSpaces";
+const LEGACY_SPACES_KEY = "bookie.datevSpaces";
 
 /** Partner names the user confirmed as Spaces (internal moves), lower-case; per device. */
 export function loadSpaces(): string[] {
   try {
-    const v = JSON.parse(localStorage.getItem(SPACES_KEY) ?? "[]");
+    const v = JSON.parse(getStorageItem(SPACES_KEY, LEGACY_SPACES_KEY) ?? "[]");
     return Array.isArray(v) ? v.filter((x) => typeof x === "string") : [];
   } catch {
     return [];

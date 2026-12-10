@@ -1,7 +1,7 @@
-# Bookie — GoBD-Konformität
+# Clankbook — GoBD-Konformität
 
 > Adressat: Steuerberaterinnen, Wirtschaftsprüfer und Betriebsprüferinnen, die
-> nachvollziehen wollen, **wie** Bookie die Anforderungen der GoBD (BMF-Schreiben
+> nachvollziehen wollen, **wie** Clankbook die Anforderungen der GoBD (BMF-Schreiben
 > vom 28.11.2019, „Grundsätze zur ordnungsmäßigen Führung und Aufbewahrung
 > von Büchern, Aufzeichnungen und Unterlagen in elektronischer Form sowie
 > zum Datenzugriff", Az. IV A 4 - S 0316/19/10003 :001) und § 147 AO im
@@ -19,9 +19,9 @@
 
 ## 1. Geltungsbereich und Rechtsgrundlage
 
-### 1.1 Welche Vorschriften adressiert Bookie?
+### 1.1 Welche Vorschriften adressiert Clankbook?
 
-| Norm                                     | Anforderung an Bookie                                                                          |
+| Norm                                     | Anforderung an Clankbook                                                                          |
 | ---------------------------------------- | ---------------------------------------------------------------------------------------------- |
 | § 146 AO                                 | Vollständigkeit, Richtigkeit, Zeitgerechtigkeit, Ordnung der Buchführung                       |
 | § 147 AO                                 | 10-jährige Aufbewahrungsfrist für Buchungsbelege, Bücher und Aufzeichnungen                    |
@@ -52,10 +52,10 @@ Dateisystem der Anwenderin).
 ### 1.3 Was ist explizit nicht abgedeckt?
 
 - **Eingehende Rechnungen.** Originalbelege werden in S3 oder lokal abgelegt;
-  Bookie speichert nur Metadaten (`incoming_invoices`). Die GoBD-konforme
+  Clankbook speichert nur Metadaten (`incoming_invoices`). Die GoBD-konforme
   Aufbewahrung der Originaldateien obliegt der Anwenderin (Abschnitt 4.2 in
   `docs/operations.md`).
-- **Bilanzielle Buchführung.** Bookie ist eine Rechnungs- und EÜR-Software;
+- **Bilanzielle Buchführung.** Clankbook ist eine Rechnungs- und EÜR-Software;
   doppelte Buchführung, Anlagenbuchhaltung und Lohnkonten sind nicht
   Bestandteil.
 - **Externe E-Invoice-Validierung.** ZUGFeRD-/XRechnung-Erzeugung ist Teil
@@ -323,7 +323,7 @@ bekommt das ZIP über den Speichern-Dialog des Betriebssystems.
 
 ## 3. Pfade pro GoBD-Grundsatz
 
-| GoBD-Grundsatz                  | Implementierung in Bookie                                                                                                                         |
+| GoBD-Grundsatz                  | Implementierung in Clankbook                                                                                                                         |
 | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Nachvollziehbarkeit             | Audit-Log `invoice_audit` (Abschnitt 2.3); Storno mit `references_invoice_id` (Abschnitt 2.2)                                                     |
 | Vollständigkeit                 | Trigger schreiben pro Insert/Update/Delete mindestens eine Audit-Zeile; CSV-Export enthält alle aufbewahrungspflichtigen Tabellen (Abschnitt 2.6) |
@@ -339,7 +339,7 @@ bekommt das ZIP über den Speichern-Dialog des Betriebssystems.
 ## 4. Verfahrensdokumentation für die Steuerberatung
 
 Eine Verfahrensdokumentation nach GoBD Rz. 151 ff. besteht typischerweise
-aus vier Teilen. Bookie deckt diese wie folgt ab:
+aus vier Teilen. Clankbook deckt diese wie folgt ab:
 
 | Teil                           | Quelle                                                                                          |
 | ------------------------------ | ----------------------------------------------------------------------------------------------- |
@@ -351,7 +351,7 @@ aus vier Teilen. Bookie deckt diese wie folgt ab:
 Für eine konkrete Außenprüfung legt die Inhaberin folgendes vor (vgl.
 `docs/operations.md`, Abschnitt 4):
 
-1. Datenbank-Snapshot `bookie.db` als technischer Vollexport.
+1. Datenbank-Snapshot `clankbook.db` als technischer Vollexport.
 2. GoBD-Export-ZIP (Abschnitt 2.6) für den Prüfungszeitraum.
 3. PDFs aller Ausgangsrechnungen des Prüfungszeitraums.
 4. Eingangsrechnungen aus dem S3-Bucket bzw. dem lokalen Belegordner.

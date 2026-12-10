@@ -35,7 +35,7 @@ async fn streaming_put_get_round_trip() {
     // bugs can't cancel out.
     let payload: Vec<u8> = (0u32..200_000).flat_map(|i| i.to_le_bytes()).collect();
 
-    let dir = std::env::temp_dir().join(format!("bookie-streaming-e2e-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("clankbook-streaming-e2e-{}", std::process::id()));
     fs::create_dir_all(&dir).expect("create temp dir");
     let src = dir.join("upload.bin");
     let dst = dir.join("download.bin");

@@ -69,7 +69,7 @@
 	// cross the IPC boundary or get buffered in the webview.
 	async function handleBackupDownload() {
 		feedback = '';
-		const targetPath = await save({ defaultPath: 'bookie.db', filters: SQLITE_FILTERS });
+		const targetPath = await save({ defaultPath: 'clankbook.db', filters: SQLITE_FILTERS });
 		if (!targetPath) return;
 		loading = true;
 		try {

@@ -259,7 +259,7 @@ export async function getEuerData(
  * (§ 11 EStG): only rows whose paid_date falls in the period count — unpaid
  * invoices and open bills are excluded. Gross method per Anlage EÜR:
  * vereinnahmte USt is a Betriebseinnahme, gezahlte Vorsteuer a
- * Betriebsausgabe. Bookie does not track actual USt payments to the
+ * Betriebsausgabe. Clankbook does not track actual USt payments to the
  * Finanzamt, so the report deducts the period's Zahllast (vereinnahmte USt −
  * Vorsteuer) as if paid in the same period; the profit therefore equals
  * net income − net expenses.

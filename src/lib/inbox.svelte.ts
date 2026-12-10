@@ -19,13 +19,14 @@ import { readEInvoice } from "./einvoice";
 import { t, tp } from "./i18n";
 import { createLogger } from "./logger";
 import { isSub, session } from "./session.svelte";
-import { messageFor, parseBookieError } from "./shared/errors";
+import { messageFor, parseClankbookError } from "./shared/errors";
+import { getStorageItem, removeStorageItem } from "./storage";
 import { toasts } from "./ui/toasts.svelte";
 
 const log = createLogger("inbox");
 
 const EVERY_MS = 5 * 60_000;
-// ponytail: the rest waits for the next pass; bookie-server allows 100 OCR calls per hour and company.
+// ponytail: the rest waits for the next pass; clankbook-server allows 100 OCR calls per hour and company.
 const PER_PASS = 25;
 // Same list as INBOX_EXTENSIONS in src-tauri/src/lib.rs.
 const TYPES: Record<string, string> = { pdf: "application/pdf", png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", webp: "image/webp", xml: "application/xml" };
@@ -66,9 +67,9 @@ export function isDuplicate(x: Extracted, rows: Booked[]): boolean {
   );
 }
 
-// A thrown Error or string already is the message; only real BookieErrors get their translated text.
+// A thrown Error or string already is the message; only real ClankbookErrors get their translated text.
 function message(e: unknown): string {
-  const b = parseBookieError(e);
+  const b = parseClankbookError(e);
   return b.kind === "Unknown" ? b.message : messageFor(b);
 }
 
@@ -122,14 +123,10 @@ export async function consume(io: InboxIo): Promise<InboxResult> {
 
 // --- the real thing ---
 
-const key = () => `bookie.inbox.${cloud() ? (session.me?.activeCompanyId ?? "none") : "local"}`;
-const savedDir = () => {
-  try {
-    return localStorage.getItem(key()) || null;
-  } catch {
-    return null;
-  }
-};
+const scope = () => `${cloud() ? (session.me?.activeCompanyId ?? "none") : "local"}`;
+const key = () => `clankbook.inbox.${scope()}`;
+const legacyKey = () => `bookie.inbox.${scope()}`;
+const savedDir = () => getStorageItem(key(), legacyKey()) || null;
 
 export const inbox = $state({
   dir: null as string | null,
@@ -235,7 +232,7 @@ export async function runInbox(): Promise<void> {
 /** Picks (or with null removes) the folder of the active company and reads it right away. */
 export function setInboxDir(dir: string | null): void {
   if (dir) localStorage.setItem(key(), dir);
-  else localStorage.removeItem(key());
+  else removeStorageItem(key(), legacyKey());
   inbox.dir = dir;
   inbox.status = "";
   inbox.failed = false;

@@ -1,4 +1,4 @@
-// Cloud mode: signed in to a bookie-server, the ported db modules (companies,
+// Cloud mode: signed in to a clankbook-server, the ported db modules (companies,
 // customers, projects, time entries) call its REST API instead of the local
 // SQLite file, and every other local query refuses (see getDb), so local and
 // cloud ids never mix.
@@ -11,8 +11,10 @@ import type { Area } from "$lib/team";
 import { net } from "$lib/net.svelte";
 import { toasts } from "$lib/ui/toasts.svelte";
 import { t } from "$lib/i18n";
+import { getStorageItem, removeStorageItem } from "$lib/storage";
 
-const KEY = "bookie.cloud";
+const KEY = "clankbook.cloud";
+const LEGACY_KEY = "bookie.cloud";
 
 export type CloudSession = { url: string; token: string; email: string };
 
@@ -23,7 +25,7 @@ export let keyringError = false;
 /** url/email of the last session (prefills the login form), even without a token. */
 export function savedAccount(): { url: string; email: string } | null {
   try {
-    return JSON.parse(localStorage.getItem(KEY) ?? "null");
+    return JSON.parse(getStorageItem(KEY, LEGACY_KEY) ?? "null");
   } catch {
     return null;
   }
@@ -31,7 +33,7 @@ export function savedAccount(): { url: string; email: string } | null {
 
 export function cloud(): CloudSession | null {
   try {
-    const s = JSON.parse(localStorage.getItem(KEY) ?? "null");
+    const s = JSON.parse(getStorageItem(KEY, LEGACY_KEY) ?? "null");
     // s.token: a session from before the keyring move (loadCloudToken moves it), or tests.
     const t = token ?? s?.token;
     return s && t ? { url: s.url, email: s.email, token: t } : null;
@@ -57,7 +59,7 @@ async function storeToken(t: string | null): Promise<boolean> {
 export async function loadCloudToken(): Promise<void> {
   let s: { url: string; email: string; token?: string } | null;
   try {
-    s = JSON.parse(localStorage.getItem(KEY) ?? "null");
+    s = JSON.parse(getStorageItem(KEY, LEGACY_KEY) ?? "null");
   } catch {
     return;
   }
@@ -77,7 +79,7 @@ export async function loadCloudToken(): Promise<void> {
 }
 
 function signOut() {
-  localStorage.removeItem(KEY);
+  removeStorageItem(KEY, LEGACY_KEY);
   void storeToken(null);
 }
 
@@ -188,7 +190,7 @@ export function api<T>(
   return request<T>(c.url, path, method, body, c.token);
 }
 
-/** REST resource of bookie-server (`/api/<name>`) in the shape the db modules return. */
+/** REST resource of clankbook-server (`/api/<name>`) in the shape the db modules return. */
 export function resource<T>(name: string) {
   return {
     list: () => api<T[]>(`/api/${name}`),

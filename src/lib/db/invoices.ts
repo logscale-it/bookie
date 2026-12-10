@@ -29,7 +29,7 @@ export type InvoiceWithCustomer = Invoice & { customer_name: string | null };
  * trigger remains the ultimate guard (DAT-2.a, migration 0020), but this
  * pre-check produces a friendlier, typed error before the round-trip.
  *
- * TODO: replace with the typed BookieError class once OBS-2.c (#73) lands;
+ * TODO: replace with the typed ClankbookError class once OBS-2.c (#73) lands;
  * until then we use a plain Error with `.name = 'InvoiceImmutable'` so we
  * don't introduce an ad-hoc TS error class that will be renamed shortly.
  */

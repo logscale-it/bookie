@@ -1,33 +1,35 @@
 <p align="center">
-  <img src="static/bookie.svg" alt="Bookie Logo" width="160">
+  <img src="static/clankbook.svg" alt="Clankbook Logo" width="160">
 </p>
 
 <p align="center">
-  <a href="https://github.com/logscale-it/bookie/releases/latest"><img src="https://img.shields.io/github/v/release/logscale-it/bookie" alt="Neueste Version"></a>
-  <a href="https://github.com/logscale-it/bookie/releases"><img src="https://img.shields.io/endpoint?url=https%3A%2F%2Flogscale-it.github.io%2Fbookie%2Fdownloads.json&cacheSeconds=86400" alt="Downloads"></a>
+  <a href="https://github.com/logscale-it/clankbook/releases/latest"><img src="https://img.shields.io/github/v/release/logscale-it/clankbook" alt="Neueste Version"></a>
+  <a href="https://github.com/logscale-it/clankbook/releases"><img src="https://img.shields.io/endpoint?url=https%3A%2F%2Flogscale-it.github.io%2Fclankbook%2Fdownloads.json&cacheSeconds=86400" alt="Downloads"></a>
   <a href="LICENSE.txt"><img src="https://img.shields.io/badge/license-MIT-blue" alt="Lizenz"></a>
   <a href="https://tauri.app"><img src="https://img.shields.io/badge/made%20with-Tauri-24C8DB" alt="Made with Tauri"></a>
 </p>
 
-# Bookie
+# Clankbook
 
-**Kostenloses Rechnungsprogramm und Buchhaltung für Freiberufler, Kleinunternehmer und kleine Unternehmen.**
-Open Source, offline, ohne Abo, ohne Cloud-Zwang. ca. 6 MB.
+**Clanker-first Rechnungsprogramm und lokale Buchhaltung für Freiberufler, Kleinunternehmer und kleine Unternehmen.**
+Gebaut rund um deinen Clanker (KI-Agenten) — per MCP anbinden, Belege automatisch per KI erfassen und die Bücher lokal, kostenlos und Open Source führen. Ohne Abo, ohne Cloud-Zwang. ca. 6 MB.
 
-[⬇ Download für Windows / macOS / Linux](https://github.com/logscale-it/bookie/releases/latest) · [🌐 Website](https://logscale-it.github.io/bookie/de/) · [🇬🇧 English](README.md)
+[⬇ Download für Windows / macOS / Linux](https://github.com/logscale-it/clankbook/releases/latest) · [🌐 Website](https://logscale-it.github.io/clankbook/de/) · [🇬🇧 English](README.md)
 
-<p align="center"><img src="docs/screenshots/dashboard-profit-loss.jpg" alt="Bookie Übersicht mit Gewinn und Verlust" width="800"></p>
+<p align="center"><img src="docs/screenshots/dashboard-profit-loss.jpg" alt="Clankbook Übersicht mit Gewinn und Verlust" width="800"></p>
 
-Eine kostenlose Offline-Alternative zu Abo-Rechnungsprogrammen wie lexoffice oder sevDesk.
+Eine kostenlose, offline nutzbare und KI-Agenten-fähige Alternative zu Abo-Rechnungsprogrammen wie lexoffice oder sevDesk — damit dein Clanker die Routinearbeit erledigt und du die Kontrolle behältst.
 
-### Warum Bookie?
+### Warum Clankbook?
 
+- 🤖 **Für deinen Clanker gebaut (MCP):** dein KI-Agent (z. B. Claude Code) erfasst Eingangsrechnungen samt Beleg, pflegt Unternehmen und exportiert DATEV-Buchungsstapel per [`mcp.ts`](mcp.ts) oder gehostetem `/mcp` mit klar begrenzten, widerrufbaren API-Tokens
+- 📥 **KI-Eingangsordner:** Belege (PDF, Bild, E-Rechnung als XML) in einen Ordner deiner Wahl legen; Clankbook liest sie automatisch ein und legt sie als offene Eingangsrechnungen zum Prüfen an
+- 💬 **Eingebauter Assistent:** Fragen direkt zu den Zahlen auf der geöffneten Seite stellen (lokal mit eigenem API-Key oder über Clankbook Cloud)
 - 🧾 Rechnungen schreiben mit länderspezifischen Pflichtangaben (Profile für DE, AT, CH, FR, NL, US), inklusive Kleinunternehmer-Hinweis
 - 🎨 Personalisierte Rechnungs-PDFs: eigenes Logo hochladen, PDF-Vorschau vor dem Versand
-- 🔒 100 % lokal: Ihre Buchhaltung bleibt auf Ihrem Rechner (SQLite)
+- 🔒 100 % lokal: deine Buchhaltung bleibt auf deinem Rechner (SQLite)
 - 📊 Übersicht mit Umsatz sowie Gewinn und Verlust
 - ⏱ Zeiterfassung eingebaut
-- 📥 Eingangsordner: Belege (PDF, Bild, E-Rechnung als XML) in einen Ordner Ihrer Wahl legen; Bookie liest sie per KI ein und legt sie als offene Eingangsrechnungen zum Prüfen an
 - 💾 Backups, optional mit S3-Synchronisierung
 - ☁️ Optionaler Cloud-Modus für Teams: gemeinsame Daten, Rollen, monatliche Zeitfreigabe
 - 🪶 Winziger Installer (ca. 6 MB), gebaut mit Tauri + Svelte
@@ -36,13 +38,13 @@ Eine kostenlose Offline-Alternative zu Abo-Rechnungsprogrammen wie lexoffice ode
 
 ## Download & Installation
 
-Installer gibt es auf der [Website](https://logscale-it.github.io/bookie/de/) (erkennt Ihr System automatisch) oder direkt unter [Releases](https://github.com/logscale-it/bookie/releases/latest):
+Installer gibt es auf der [Website](https://logscale-it.github.io/clankbook/de/) (erkennt Ihr System automatisch) oder direkt unter [Releases](https://github.com/logscale-it/clankbook/releases/latest):
 
 - **Windows:** `.msi` oder `.exe`
 - **macOS:** `.dmg` (nur Apple Silicon)
 - **Linux:** `.AppImage`, `.deb` oder `.rpm`
 
-Bookie aktualisiert sich selbst über GitHub Releases.
+Clankbook aktualisiert sich selbst über GitHub Releases.
 
 ### Warnung „Unbekannter Herausgeber“ / „kann nicht geöffnet werden“
 
@@ -50,11 +52,11 @@ Seit v0.1.15 ist die macOS-App mit einer Developer ID signiert und von Apple not
 
 - **Windows (SmartScreen):** **Weitere Informationen** → **Trotzdem ausführen**.
 - **macOS vor v0.1.15 (Gatekeeper):** Rechtsklick auf die App → **Öffnen** → **Öffnen**. Oder: Systemeinstellungen → Datenschutz & Sicherheit → nach unten scrollen → **Trotzdem öffnen**.
-- **Linux:** `chmod +x Bookie*.AppImage`, dann starten.
+- **Linux:** `chmod +x Clankbook*.AppImage`, dann starten.
 
 ## Cloud-Modus (optional)
 
-Bookie bleibt vollständig offline nutzbar. Wer im Team arbeitet, meldet sich unter **Einstellungen → Cloud** an einem bookie-Server an und bearbeitet dieselben Firmendaten gemeinsam:
+Clankbook bleibt vollständig offline nutzbar. Wer im Team arbeitet oder seinen Clanker per gehostetem MCP verbinden möchte, meldet sich unter **Einstellungen → Cloud** an einem Clankbook-Server an:
 
 - 👥 Team mit Rollen (Admin, Mitglied, Subunternehmer), Rechten je Bereich (Ansehen / Bearbeiten) und Einladungen per E-Mail
 - ⏱ Monatliche Zeitfreigabe: Mitglieder reichen einen Monat ein, eine Leitung gibt frei oder gibt zurück; freigegebene Einträge sind gesperrt und abrechenbar
@@ -95,7 +97,7 @@ bun run tauri build  # Produktions-Build
 
 ## Mitmachen
 
-Siehe [CONTRIBUTING.md](CONTRIBUTING.md) und die Issues mit [`good first issue`](https://github.com/logscale-it/bookie/labels/good%20first%20issue). Hilfe bei weiteren Sprachen und Ländern sowie bei Performance und Größe ist willkommen.
+Siehe [CONTRIBUTING.md](CONTRIBUTING.md) und die Issues mit [`good first issue`](https://github.com/logscale-it/clankbook/labels/good%20first%20issue). Hilfe bei weiteren Sprachen und Ländern sowie bei Performance und Größe ist willkommen.
 
 ## Lizenz
 

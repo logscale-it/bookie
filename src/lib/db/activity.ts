@@ -1,5 +1,5 @@
 // Recent company events for the dashboard feed (src/common/ActivityFeed.svelte).
-// Cloud: bookie-server GET /api/feed (invoice status moves + team actions,
+// Cloud: clankbook-server GET /api/feed (invoice status moves + team actions,
 // filtered by the caller's grants; ?before pages back). Local: derived from the invoices and
 // their invoice_status_history (no actors: one user, one file).
 
@@ -37,7 +37,7 @@ export type ActivityItem = {
   data?: Record<string, any>;
 };
 
-/** Status move -> kind; same mapping as bookie-server src/api/activity.ts. */
+/** Status move -> kind; same mapping as clankbook-server src/api/activity.ts. */
 export const invoiceKind = (
   from: string | null,
   to: string,

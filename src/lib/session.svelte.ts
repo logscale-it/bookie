@@ -27,7 +27,7 @@ export async function loadSession(): Promise<void> {
   if (cloud()) await refreshMe().catch(() => {});
 }
 
-/** Mirrors bookie-server authz can(): admin all, subcontractor nothing, else grants (edit implies view). */
+/** Mirrors clankbook-server authz can(): admin all, subcontractor nothing, else grants (edit implies view). */
 export function can(area: Area, level: "view" | "edit" = "view"): boolean {
   if (!cloud()) return true;
   const role = session.company?.role;

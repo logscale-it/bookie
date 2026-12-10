@@ -99,7 +99,7 @@ export async function performBackup(s3?: UpsertS3Settings): Promise<void> {
       .toISOString()
       .replace(/[:.]/g, "-")
       .slice(0, 19);
-    const backupFileName = `bookie-${timestamp}.db`;
+    const backupFileName = `clankbook-${timestamp}.db`;
 
     // Single backend command: the DB streams from disk to S3 in Rust.
     // The old flow (backup_database → uploadFile) hauled the whole DB

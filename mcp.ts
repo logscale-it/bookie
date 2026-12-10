@@ -1,13 +1,13 @@
-// MCP server (stdio) for bookie cloud: incoming invoices (Eingangsrechnungen) with an
+// MCP server (stdio) for Clankbook Cloud: incoming invoices (Eingangsrechnungen) with an
 // optional receipt file, companies (Kunden/Lieferanten) and the DATEV export. A thin client of the
-// bookie-server REST API, so tenancy, authz, validation and the audit trail stay there.
+// clankbook-server REST API, so tenancy, authz, validation and the audit trail stay there.
 //
 // Auth is an API token the member creates in the desktop app (Einstellungen -> Konto ->
 // API-Token): bound to one company, limited to the calls below (the DATEV export also
 // needs the member's reports permission), revocable there.
 // No password ever reaches this script.
 //
-//   claude mcp add bookie -e BOOKIE_URL=https://... -e BOOKIE_TOKEN=bk.... -- bun /path/to/mcp.ts
+//   claude mcp add clankbook -e CLANKBOOK_URL=https://... -e CLANKBOOK_TOKEN=bk.... -- bun /path/to/mcp.ts
 //
 // Standalone on purpose (only Bun/node built-ins): one file to download and run.
 // Hand-written JSON-RPC (newline-delimited, the MCP stdio transport): four methods, no SDK.
@@ -18,10 +18,11 @@ export type Cfg = { url: string; token: string };
 type Args = Record<string, any>;
 
 function config(): Cfg {
-  const url = (Bun.env.BOOKIE_URL ?? "").replace(/\/+$/, ""), token = Bun.env.BOOKIE_TOKEN ?? "";
-  if (!url || !token) throw new Error("BOOKIE_URL and BOOKIE_TOKEN are not set (token: bookie -> Einstellungen -> Konto -> API-Token)");
+  const url = (Bun.env.CLANKBOOK_URL ?? Bun.env.BOOKIE_URL ?? "").replace(/\/+$/, ""),
+    token = Bun.env.CLANKBOOK_TOKEN ?? Bun.env.BOOKIE_TOKEN ?? "";
+  if (!url || !token) throw new Error("CLANKBOOK_URL and CLANKBOOK_TOKEN are not set (token: Clankbook -> Einstellungen -> Konto -> API-Token)");
   // The token must not cross the network in clear text.
-  if (!/^(https:\/\/|http:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$)/.test(url)) throw new Error("BOOKIE_URL must be https:// (http only for localhost)");
+  if (!/^(https:\/\/|http:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$)/.test(url)) throw new Error("CLANKBOOK_URL must be https:// (http only for localhost)");
   return { url, token };
 }
 
@@ -39,7 +40,7 @@ async function api(c: Cfg, path: string, method = "GET", body?: unknown): Promis
 
 // --- receipts ---
 
-// The receipt types bookie-server accepts.
+// The receipt types clankbook-server accepts.
 const TYPES: Record<string, string> = { ".pdf": "application/pdf", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp", ".xml": "application/xml" };
 
 async function receipt(path: string) {
@@ -183,7 +184,7 @@ export async function handle(cfg: () => Cfg, msg: Args): Promise<Args | undefine
   const reply = (result: unknown) => ({ jsonrpc: "2.0", id: msg.id, result });
   switch (msg.method) {
     // ponytail: echoes the client's protocol version; tools/list + tools/call have the same shape in every revision so far.
-    case "initialize": return reply({ protocolVersion: msg.params?.protocolVersion ?? "2025-06-18", capabilities: { tools: {} }, serverInfo: { name: "bookie", version: "1" } });
+    case "initialize": return reply({ protocolVersion: msg.params?.protocolVersion ?? "2025-06-18", capabilities: { tools: {} }, serverInfo: { name: "clankbook", version: "1" } });
     case "ping": return reply({});
     case "tools/list": return reply({ tools: TOOLS.map(({ run, ...t }) => t) });
     case "tools/call":

@@ -46,13 +46,13 @@ assets)
 
     # File names produced by tauri-action for this project's bundle targets.
     expected=(
-        "bookie_${ver}_aarch64.dmg"
-        "bookie_aarch64.app.tar.gz" "bookie_aarch64.app.tar.gz.sig"
-        "bookie_${ver}_x64_en-US.msi" "bookie_${ver}_x64_en-US.msi.sig"
-        "bookie_${ver}_x64-setup.exe" "bookie_${ver}_x64-setup.exe.sig"
+        "clankbook_${ver}_aarch64.dmg"
+        "clankbook_aarch64.app.tar.gz" "clankbook_aarch64.app.tar.gz.sig"
+        "clankbook_${ver}_x64_en-US.msi" "clankbook_${ver}_x64_en-US.msi.sig"
+        "clankbook_${ver}_x64-setup.exe" "clankbook_${ver}_x64-setup.exe.sig"
         "latest.json"
         # Version-free copies for the website's direct download links (release.yml).
-        "bookie_aarch64.dmg" "bookie_x64_en-US.msi"
+        "clankbook_aarch64.dmg" "clankbook_x64_en-US.msi"
     )
     names="$(jq -r '.assets[].name' <<<"$release")"
     missing=()

@@ -1,8 +1,10 @@
 // Global running timer. Survives reloads via localStorage; stop() hands the
 // rounded span to the zeiterfassung page through `lastStopped`.
 import { stoppedTimes, type StoppedTimer } from './timer-math';
+import { getStorageItem } from '../storage';
 
-const KEY = 'bookie.timer';
+const KEY = 'clankbook.timer';
+const LEGACY_KEY = 'bookie.timer';
 
 type Persisted = {
 	running: boolean;
@@ -18,7 +20,7 @@ const idle = (): Persisted => ({ running: false, startedAt: null, description: '
 
 function load(): Persisted {
 	try {
-		const raw = localStorage.getItem(KEY);
+		const raw = getStorageItem(KEY, LEGACY_KEY);
 		if (raw) return { ...idle(), ...JSON.parse(raw) };
 	} catch {
 		/* no storage / bad JSON: start idle */

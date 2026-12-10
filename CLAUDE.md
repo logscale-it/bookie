@@ -2,7 +2,7 @@
 
 ## Project Overview
 
-Bookie is a local-first desktop application for small business accounting and invoice management, built with **Tauri v2** (Rust backend) and **Svelte 5** (TypeScript frontend). It targets German law compliance with multi-country support (DE, AT, CH, FR, NL, US). Data is stored locally in SQLite with optional S3 backups.
+Clankbook is a clanker-first, local-first desktop application for small business accounting and invoice management, built with **Tauri v2** (Rust backend) and **Svelte 5** (TypeScript frontend). It targets German law compliance with multi-country support (DE, AT, CH, FR, NL, US). Data is stored locally in SQLite with optional S3 backups.
 
 ## Development Commands
 
@@ -66,7 +66,7 @@ src-tauri/                  Rust backend (Tauri v2)
 - **Tailwind CSS** for all styling — no component library. Reuse classes from `src/app.css`: `.btn-primary`, `.btn-secondary`, `.card`, `.input-base`, `.input-valid`, `.input-error`, `.label`, `.page-header`, `.nav-pill`
 - **UI labels in German**, code and variable names in English
 - **TypeScript strict mode** is enabled
-- **E2E (Playwright)** lives in the private sibling repo `../bookie-server/e2e/` (`bun run e2e` there) and drives this UI in cloud mode per role; the cloud contract test (`$lib` client against the real server) moved there too (`bun run test:contract`). Markup rules still apply here: every input needs a visible label or `aria-label`; every list row a `data-testid="<area>-row"`. When a change renames a label or testid, update `bookie-server/e2e/pages.ts`; a new page/control that depends on a role or grant gets a row in `bookie-server/e2e/role-matrix.e2e.ts`
+- **E2E (Playwright)** lives in the private sibling repo `../clankbook-server/e2e/` (`bun run e2e` there) and drives this UI in cloud mode per role; the cloud contract test (`$lib` client against the real server) moved there too (`bun run test:contract`). Markup rules still apply here: every input needs a visible label or `aria-label`; every list row a `data-testid="<area>-row"`. When a change renames a label or testid, update `clankbook-server/e2e/pages.ts`; a new page/control that depends on a role or grant gets a row in `clankbook-server/e2e/role-matrix.e2e.ts`
 - **Frontend tests** live under `tests/` and use Bun's built-in test runner — run with `bun test`. Quality is also enforced via type checking (`bun run check`) and Rust linting (`cargo clippy`)
 
 ## Database Migrations

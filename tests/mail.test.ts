@@ -1,6 +1,6 @@
 import { afterAll, expect, mock, test } from "bun:test";
 
-// Invoice mail: own SMTP server (Tauri smtp_send) in local mode, bookie-server in cloud mode.
+// Invoice mail: own SMTP server (Tauri smtp_send) in local mode, clankbook-server in cloud mode.
 const invoked: { cmd: string; args: any }[] = [];
 mock.module("@tauri-apps/api/core", () => ({
   invoke: async (cmd: string, args?: unknown) => void invoked.push({ cmd, args }),
@@ -49,7 +49,7 @@ test("local mode: refuses without an SMTP server, then sends PDF and XML through
 });
 
 test("cloud mode: posts the files to the server, never to the local SMTP server", async () => {
-  store.set("bookie.cloud", JSON.stringify({ url: "http://s", email: "e", token: "t" }));
+  store.set("clankbook.cloud", JSON.stringify({ url: "http://s", email: "e", token: "t" }));
   invoked.length = 0;
   await sendInvoiceMail(7, mail);
   expect(invoked).toEqual([]);

@@ -152,7 +152,7 @@ function buildHeader(opts: DatevExportOptions): string {
     ts, // 6 created at
     "", // 7 imported (reserved)
     quote("RE"), // 8 origin
-    quote("Bookie"), // 9 exported by
+    quote("Clankbook"), // 9 exported by
     "", // 10 imported by
     opts.consultantNumber, // 11 Beraternummer
     opts.clientNumber, // 12 Mandantennummer
@@ -160,7 +160,7 @@ function buildHeader(opts: DatevExportOptions): string {
     "4", // 14 G/L account number length
     wjStart, // 15 date from
     `${opts.year}1231`, // 16 date to
-    quote(`Bookie ${opts.year}`), // 17 batch label
+    quote(`Clankbook ${opts.year}`), // 17 batch label
     "", // 18 dictation shorthand
     "1", // 19 posting type: Finanzbuchführung
     "0", // 20 accounting purpose

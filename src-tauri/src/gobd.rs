@@ -99,7 +99,7 @@ pub struct GobdExport {
     pub signature: String,
 }
 
-/// Errors surfaced by the GoBD pipeline. Mapped to `BookieError::IoError`
+/// Errors surfaced by the GoBD pipeline. Mapped to `ClankbookError::IoError`
 /// at the Tauri command boundary so the frontend sees a typed failure.
 #[derive(Debug)]
 pub enum GobdError {

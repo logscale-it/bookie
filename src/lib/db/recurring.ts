@@ -252,7 +252,7 @@ export async function runDueRecurring(
   companyId: number,
   today: string,
 ): Promise<number> {
-  if (cloud()) return 0; // bookie-server materialises due entries hourly
+  if (cloud()) return 0; // clankbook-server materialises due entries hourly
   const db = await getDb();
   const due = await db.select<RecurringEntry[]>(
     `SELECT * FROM recurring_entries
