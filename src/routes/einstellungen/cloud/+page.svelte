@@ -25,7 +25,7 @@
 	// verify: registered, waiting for the mail link; signs in by itself on return.
 	// ?neu=1 (cloud teasers on Team / Urlaub, settings card) opens the signup.
 	let mode = $state<'login' | 'register' | 'forgot' | 'verify'>('login');
-	const DEFAULT_URL = 'https://clankbook.logscale-it.com';
+	const DEFAULT_URL = 'https://api.clankbook.app';
 	let url = $state(saved?.url ?? DEFAULT_URL);
 	// Self-hosted / test servers only: hidden unless asked for or already in use.
 	let customServer = $state((saved?.url ?? DEFAULT_URL) !== DEFAULT_URL);
