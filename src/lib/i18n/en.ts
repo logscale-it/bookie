@@ -400,7 +400,7 @@ export default {
     missingFields: "Missing required fields",
     missingCompanyName: "Company name (Settings → Organisation)",
     missingCompanyAddress: "Company address (Settings → Organisation)",
-    missingVatId: "VAT ID (Settings → Organisation)",
+    missingVatId: "VAT ID or tax number (Settings → Organisation)",
     missingCustomerName: "Customer name",
     missingInvoiceNumber: "Invoice number",
     missingLineItem: "At least one item with description and price",
