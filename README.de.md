@@ -14,7 +14,7 @@
 **Clanker-first Rechnungsprogramm und lokale Buchhaltung für Freiberufler, Kleinunternehmer und kleine Unternehmen.**
 Gebaut rund um deinen Clanker (KI-Agenten) — per MCP anbinden, Belege automatisch per KI erfassen und die Bücher lokal, kostenlos und Open Source führen. Ohne Abo, ohne Cloud-Zwang. ca. 6 MB.
 
-[⬇ Download für Windows / macOS / Linux](https://github.com/logscale-it/clankbook/releases/latest) · [🌐 Website](https://logscale-it.github.io/clankbook/de/) · [🇬🇧 English](README.md)
+[⬇ Download für Windows / macOS / Linux](https://github.com/logscale-it/clankbook/releases/latest) · [🌐 Website](https://clankbook.app/) · [🇬🇧 English](README.md)
 
 <p align="center"><img src="docs/screenshots/dashboard-profit-loss.jpg" alt="Clankbook Übersicht mit Gewinn und Verlust" width="800"></p>
 
@@ -38,7 +38,7 @@ Eine kostenlose, offline nutzbare und KI-Agenten-fähige Alternative zu Abo-Rech
 
 ## Download & Installation
 
-Installer gibt es auf der [Website](https://logscale-it.github.io/clankbook/de/) (erkennt Ihr System automatisch) oder direkt unter [Releases](https://github.com/logscale-it/clankbook/releases/latest):
+Installer gibt es auf der [Website](https://clankbook.app/#download) (erkennt Ihr System automatisch) oder direkt unter [Releases](https://github.com/logscale-it/clankbook/releases/latest):
 
 - **Windows:** `.msi` oder `.exe`
 - **macOS:** `.dmg` (nur Apple Silicon)
@@ -65,9 +65,9 @@ Clankbook bleibt vollständig offline nutzbar. Wer im Team arbeitet oder seinen 
 - 🔐 Zwei-Faktor-Anmeldung; das Sitzungs-Token liegt im Schlüsselbund des Betriebssystems
 - 📦 Einmalige Übertragung der lokalen Daten (inkl. Belegdateien) in eine leere Cloud-Firma; die lokale Datei bleibt unverändert und ist nach dem Abmelden wieder da
 - 💾 Cloud-Export aller Firmendaten und Belege, auch ohne aktives Abo
-- 🤖 Eigener KI-Agent per MCP ([`mcp.ts`](mcp.ts)): Eingangsrechnungen und Unternehmen erfassen und nachschlagen und den DATEV-Buchungsstapel je Monat, Quartal oder Jahr exportieren, mit einem widerrufbaren API-Token, das genau das darf (Einstellungen → Cloud)
+- 🤖 Eigener KI-Agent per MCP ([`mcp.ts`](mcp.ts)): Eingangsrechnungen (`find_invoices`, `add_invoice`, `attach_document`), Unternehmen (`list_companies`, `save_company`), Projekte und Stundenbuchungen (`list_projects`, `list_time_entries`, `add_time_entry`, `update_time_entry`, `delete_time_entry`) erfassen und verwalten sowie den DATEV-Buchungsstapel exportieren (`export_datev`), mit einem widerrufbaren API-Token, das genau das darf (Einstellungen → Cloud)
 
-Abrechnung pro Platz (5 €/Monat). Ohne Anmeldung verlässt nichts Ihren Rechner.
+Die lokale Desktop-App ist dauerhaft kostenlos (MIT). Optionale Cloud-Tarife: **Solo Comfort** 9 €/Monat (79 €/Jahr) oder **Clankbook Cloud Team** 29 €/Monat bis 3 Plätze (+7 €/Platz; Founding-Angebot 19 €/Monat) — 14 Tage kostenlos testen auf [clankbook.app](https://clankbook.app/#pricing). Ohne Anmeldung verlässt nichts Ihren Rechner.
 
 <p align="center"><img src="docs/screenshots/cloud-team.jpg" alt="Team-Seite im Cloud-Modus mit Stunden je Person und Monatsfreigaben" width="800"></p>
 

@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
 import {
+  CLANKBOOK_FOOTER_TEXT,
   fmtNumber,
   generateInvoiceHtml,
   type InvoicePdfData,
@@ -273,5 +274,62 @@ describe("issuer tax identifier footer rendering", () => {
     );
     expect(pdf.byteLength).toBeGreaterThan(1000);
     expect(new TextDecoder("latin1").decode(pdf.slice(0, 8))).toContain("%PDF-");
+  });
+
+  test("renders toggleable Clankbook footer in HTML when enabled (default) and omits when disabled", () => {
+    const htmlDefault = generateInvoiceHtml(makeInvoice());
+    expect(htmlDefault).toContain(CLANKBOOK_FOOTER_TEXT);
+    expect(htmlDefault).toContain('<div class="clankbook-footer">');
+
+    const htmlOn = generateInvoiceHtml(makeInvoice({ showClankbookFooter: true }));
+    expect(htmlOn).toContain(CLANKBOOK_FOOTER_TEXT);
+
+    const htmlOff = generateInvoiceHtml(makeInvoice({ showClankbookFooter: false }));
+    expect(htmlOff).not.toContain("clankbook.app");
+    expect(htmlOff).not.toContain(CLANKBOOK_FOOTER_TEXT);
+    expect(htmlOff).not.toContain('<div class="clankbook-footer">');
+  });
+
+  test("renders toggleable Clankbook footer in PDF stream only when enabled", async () => {
+    const { createInvoicePdf } = await import("../../../src/lib/pdf/invoice-pdf-writer");
+    const { PDFArray, PDFDocument, PDFRawStream, decodePDFRawStream } = await import("pdf-lib");
+    type RawStream = Parameters<typeof decodePDFRawStream>[0];
+
+    const extractPageText = async (bytes: Uint8Array) => {
+      const doc = await PDFDocument.load(bytes);
+      const page = doc.getPage(0);
+      const contents = doc.context.lookup(page.node.Contents());
+      const streams: RawStream[] = [];
+      if (contents instanceof PDFRawStream) {
+        streams.push(contents);
+      } else if (contents instanceof PDFArray) {
+        for (let i = 0; i < contents.size(); i++) {
+          const item = doc.context.lookup(contents.get(i));
+          if (item instanceof PDFRawStream) streams.push(item);
+        }
+      }
+      const raw = streams
+        .map((s) => new TextDecoder("latin1").decode(decodePDFRawStream(s).decode()))
+        .join("\n");
+      // pdf-lib writes Helvetica text as hex strings <4572...>; decode them to readable text.
+      const decodedHex = raw.replace(/<([0-9A-Fa-f]+)>/g, (_, hex: string) => {
+        let out = "";
+        for (let i = 0; i < hex.length; i += 2) {
+          out += String.fromCharCode(parseInt(hex.slice(i, i + 2), 16));
+        }
+        return out;
+      });
+      return `${raw}\n${decodedHex}`;
+    };
+
+    const pdfOn = await createInvoicePdf(makeInvoice({ showClankbookFooter: true }));
+    const pdfOff = await createInvoicePdf(makeInvoice({ showClankbookFooter: false }));
+
+    const textOn = await extractPageText(pdfOn);
+    const textOff = await extractPageText(pdfOff);
+    expect(textOn).toContain("Erstellt mit Clankbook");
+    expect(textOn).toContain("clankbook.app");
+    expect(textOff).not.toContain("clankbook.app");
+    expect(textOff).not.toContain("Erstellt mit Clankbook");
   });
 });

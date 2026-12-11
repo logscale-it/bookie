@@ -204,6 +204,7 @@ export interface InvoiceSettings {
   invoice_number_format: string;
   invoice_number_incrementor: number;
   company_logo_data_url: string | null;
+  show_clankbook_footer: number;
   created_at: string;
   updated_at: string;
 }

@@ -113,17 +113,23 @@ describe("invoice settings", () => {
     const got = await settings.getInvoiceSettings();
     expect(got.currency).toBe("EUR");
     expect(got.days_till_due).toBe(14);
+    expect(got.show_clankbook_footer).toBe(1);
   });
 
-  test("upserts and persists", async () => {
+  test("upserts and persists including show_clankbook_footer toggle", async () => {
     await settings.saveInvoiceSettings({
       currency: "EUR", decimal_places: 2, days_till_due: 30, due_surcharge: 5,
       notes: "hi", invoice_number_format: "RE-{YYYY}-{COUNT}",
       invoice_number_incrementor: 42, company_logo_data_url: null,
+      show_clankbook_footer: 0,
     });
     const got = await settings.getInvoiceSettings();
     expect(got.days_till_due).toBe(30);
     expect(got.invoice_number_incrementor).toBe(42);
+    expect(got.show_clankbook_footer).toBe(0);
+
+    await settings.saveInvoiceSettings({ ...got, show_clankbook_footer: 1 });
+    expect((await settings.getInvoiceSettings()).show_clankbook_footer).toBe(1);
   });
 });
 

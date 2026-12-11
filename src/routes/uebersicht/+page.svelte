@@ -14,8 +14,8 @@
 	import { loadSpaces, parseBankCsv, saveSpaces, undecidedPartners, type UndecidedPartner } from '$lib/csv/bank-csv';
 	import { generateUstvaCsv } from '$lib/csv/ustva-csv';
 	import { generateEuerCsv } from '$lib/csv/euer-csv';
-	import { generateDatevBuchungsstapel } from '$lib/csv/datev-csv';
-	import { saveCsvFile, saveDatevFile, savePdfFile } from '$lib/csv/csv-writer';
+	import { buildDatevExportZip } from '$lib/csv/datev-zip';
+	import { saveCsvFile, saveDatevZipFile, savePdfFile } from '$lib/csv/csv-writer';
 	import { messageForUnknown } from '$lib/shared/errors';
 	import { t, tp, translations } from '$lib/i18n';
 	import { publishContext } from '$lib/chat/context.svelte';
@@ -462,14 +462,15 @@
 				return;
 			}
 			const bookings = await getDatevBookingRows(companyId, year);
-			const csv = generateDatevBuchungsstapel(bookings, {
+			const { zipBytes, zipFileName } = await buildDatevExportZip(bookings, {
+				companyName: org.name,
 				consultantNumber: org.datev_consultant_number,
 				clientNumber: org.datev_client_number,
 				skr: org.datev_skr === '04' ? '04' : '03',
 				year,
 				generatedAt: new Date()
 			});
-			const saved = await saveDatevFile(csv, `EXTF_Buchungsstapel_${year}.csv`);
+			const saved = await saveDatevZipFile(zipBytes, zipFileName);
 			if (saved) toasts.success(t('overview.exportSuccess'));
 		} catch (err) {
 			toasts.error(`${t('overview.exportError')}: ${messageForUnknown(err)}`);

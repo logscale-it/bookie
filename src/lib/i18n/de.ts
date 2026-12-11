@@ -734,7 +734,7 @@ export default {
   apiTokens: {
     title: "API-Token für KI-Agenten (MCP)",
     pitch:
-      "Mit einem Token kann ein KI-Agent (z. B. Claude Code) über den Clankbook-MCP-Server Eingangsrechnungen samt Beleg erfassen und suchen sowie Unternehmen anlegen und ändern und, wenn du die Auswertungen sehen darfst, den DATEV-Buchungsstapel eines Monats, Quartals oder Jahres exportieren. Mehr nicht: kein Löschen, kein Anlegen oder Ändern von Ausgangsrechnungen, keine Einstellungen. Das Token handelt mit deinen Rechten in diesem Unternehmen. Eine Passwort- oder 2FA-Änderung widerruft alle Token.",
+      "Mit einem Token kann ein KI-Agent (z. B. Claude Code) über den Clankbook-MCP-Server Eingangsrechnungen samt Beleg erfassen und suchen, Unternehmen anlegen und ändern, Projekte einsehen, eigene Stundenbuchungen erfassen, ändern und löschen (sofern nicht freigegeben oder abgerechnet) sowie – mit Auswertungsrecht – den DATEV-Buchungsstapel exportieren. Mehr nicht: keine Ausgangsrechnungen, keine Einstellungen. Das Token handelt mit deinen Rechten in diesem Unternehmen. Eine Passwort- oder 2FA-Änderung widerruft alle Token.",
     name: "Name des Tokens",
     create: "Token erzeugen",
     revoke: "Widerrufen",
@@ -1410,6 +1410,9 @@ export default {
     invoiceNumberIncrement: "Rechnungsnummer-Inkrement",
     uploadLogo: "Firmenlogo hochladen",
     companyLogo: "Firmenlogo",
+    showClankbookFooter: "Clankbook-Hinweis im Rechnungs-Footer anzeigen",
+    showClankbookFooterHint:
+      "Zeigt dezent „Erstellt mit Clankbook – clankbook.app“ am unteren Rand ausgehender Rechnungen an.",
     invoiceSaved: "Rechnungseinstellungen wurden gespeichert.",
     vatTitle: "MwSt.-Steuern",
     vatName: "Name",

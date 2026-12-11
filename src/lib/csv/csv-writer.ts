@@ -79,3 +79,19 @@ export async function saveDatevFile(
   await writeBinaryFile(filePath, encodeCp1252(csvString));
   return true;
 }
+
+/** Save the DATEV ZIP archive (EXTF CSV + Steuerberater companion PDF). */
+export async function saveDatevZipFile(
+  zipBytes: Uint8Array,
+  defaultFileName: string,
+): Promise<boolean> {
+  const filePath = await save({
+    title: "DATEV-Export speichern",
+    defaultPath: defaultFileName,
+    filters: [{ name: "ZIP", extensions: ["zip"] }],
+  });
+  if (!filePath) return false;
+
+  await writeBinaryFile(filePath, zipBytes);
+  return true;
+}

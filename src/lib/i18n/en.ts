@@ -726,7 +726,7 @@ export default {
   apiTokens: {
     title: "API tokens for AI agents (MCP)",
     pitch:
-      "With a token an AI agent (e.g. Claude Code) can record and search incoming invoices including the receipt and create and edit companies through the Clankbook MCP server, and export the DATEV posting batch (Buchungsstapel) of a month, quarter or year if you may see the reports. Nothing else: no deleting, no creating or changing outgoing invoices, no settings. The token acts with your rights in this company. Changing your password or 2FA revokes all tokens.",
+      "With a token an AI agent (e.g. Claude Code) can record and search incoming invoices including the receipt, create and edit companies, list projects, book/update/delete unlocked time entries, and export the DATEV posting batch (Buchungsstapel) if you may see reports. Nothing else: no outgoing invoices, no settings. The token acts with your rights in this company. Changing your password or 2FA revokes all tokens.",
     name: "Token name",
     create: "Create token",
     revoke: "Revoke",
@@ -1382,6 +1382,9 @@ export default {
     invoiceNumberIncrement: "Invoice number increment",
     uploadLogo: "Upload company logo",
     companyLogo: "Company logo",
+    showClankbookFooter: "Show Clankbook note in invoice footer",
+    showClankbookFooterHint:
+      "Displays a subtle “Erstellt mit Clankbook – clankbook.app” line at the bottom of outgoing invoices.",
     invoiceSaved: "Invoice settings saved.",
     vatTitle: "VAT rates",
     vatName: "Name",

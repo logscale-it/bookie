@@ -110,6 +110,9 @@ test("lowering the invoice incrementor surfaces a readable error", async () => {
     invoice_number_format: "RE-{COUNT}",
     invoice_number_incrementor: 1,
     company_logo_data_url: null,
+    show_clankbook_footer: 0,
   };
   await expect(saveInvoiceSettings(data)).rejects.toThrow("Rechnungsnummer");
+  const patch = calls.find((c) => c.method === "PATCH" && c.path === "/api/settings");
+  expect(patch?.body.show_clankbook_footer).toBe(0);
 });

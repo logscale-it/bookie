@@ -6,7 +6,7 @@
 import { PDFDocument, StandardFonts, rgb, PDFPage, PDFFont } from 'pdf-lib';
 import fontkit from '@pdf-lib/fontkit';
 import { loadFontBytes } from './assets';
-import { fmtDate, fmtNumber, type InvoicePdfData } from './invoice-pdf';
+import { CLANKBOOK_FOOTER_TEXT, fmtDate, fmtNumber, type InvoicePdfData } from './invoice-pdf';
 import { translationsFor } from '$lib/i18n';
 import { getLegalProfile } from '$lib/legal';
 import { formatCents } from '$lib/shared/money';
@@ -330,7 +330,8 @@ export async function createInvoicePdf(data: InvoicePdfData, opts: CreateInvoice
 	}
 
 	// Footer
-	const footerY = PH - 15;
+	const showClankbookFooter = data.showClankbookFooter !== false;
+	const footerY = showClankbookFooter ? PH - 17 : PH - 15;
 	drawLine(page, ML, footerY - 3, ML + CW, C.headerBorder, 0.35);
 
 	const fSize = 5.25;
@@ -351,6 +352,12 @@ export async function createInvoicePdf(data: InvoicePdfData, opts: CreateInvoice
 	const f3Parts = [vatId ? `${profile.vatIdLabel} ${vatId}` : '', taxNumber && (!vatId || profile.requiredPdfFields.includes('taxId')) ? `${profile.taxIdLabel} ${taxNumber}` : '', data.issuerWebsite || ''].filter(Boolean);
 	fy = footerY;
 	for (const p of f3Parts) { drawTextRight(page, p, PW - MR, fy, font, fSize, C.light); fy += 2.2; }
+
+	if (showClankbookFooter) {
+		const cbSize = 4.8;
+		const cbW = textWidthMm(CLANKBOOK_FOOTER_TEXT, font, cbSize);
+		drawText(page, CLANKBOOK_FOOTER_TEXT, ML + (CW - cbW) / 2, PH - 5.5, font, cbSize, C.muted);
+	}
 
 	const pdfBytes = await pdfDoc.save();
 	return new Uint8Array(pdfBytes);

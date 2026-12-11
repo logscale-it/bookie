@@ -13,6 +13,8 @@ import { getLegalProfile, type LegalCountry } from '$lib/legal';
 import { formatCents } from '$lib/shared/money';
 import { epcPayload, epcSvg } from './epc-qr';
 
+export const CLANKBOOK_FOOTER_TEXT = 'Erstellt mit Clankbook \u2013 clankbook.app';
+
 export interface InvoicePdfData {
 	issuerName: string;
 	issuerAddress: string;
@@ -56,6 +58,8 @@ export interface InvoicePdfData {
 		amountCents: number;
 	}>;
 	totalCents: number;
+	/** Toggleable subtle footer line ("Erstellt mit Clankbook – clankbook.app"); defaults to true. */
+	showClankbookFooter?: boolean;
 }
 
 function esc(s: string): string {
@@ -255,6 +259,7 @@ th.qty, th.price, th.tax, th.total { text-align: right; }
 .footer-col { flex: 1; }
 .footer-col:nth-child(2) { text-align: center; }
 .footer-col:nth-child(3) { text-align: right; }
+.clankbook-footer { position: absolute; bottom: 6mm; left: 25mm; right: 25mm; text-align: center; font-size: 6.5px; color: #aaa; letter-spacing: 0.01em; }
 
 @media print { body { background: #fff; } .page { padding: 20mm 25mm 28mm 25mm; width: 100%; min-height: auto; } }
 </style>
@@ -346,7 +351,7 @@ th.qty, th.price, th.tax, th.total { text-align: right; }
 		<div class="footer-col">${footerCol(footerCol1Parts)}</div>
 		<div class="footer-col">${footerCol(footerCol2Parts)}</div>
 		<div class="footer-col">${footerCol(footerCol3Parts)}</div>
-	</div>
+	</div>${data.showClankbookFooter !== false ? `\n\t<div class="clankbook-footer">${esc(CLANKBOOK_FOOTER_TEXT)}</div>` : ''}
 </div>
 </body>
 </html>`;

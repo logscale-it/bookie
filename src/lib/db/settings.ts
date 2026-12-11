@@ -62,6 +62,7 @@ const INVOICE_DEFAULT: UpsertInvoiceSettings = {
   invoice_number_format: "RE-{YYYY}-{COUNT}",
   invoice_number_incrementor: 1,
   company_logo_data_url: null,
+  show_clankbook_footer: 1,
 };
 
 // Cloud: the organisation form spans companies (address, bank, tax ids) and
@@ -235,28 +236,44 @@ export async function saveOrganizationSettings(
 }
 
 export async function getInvoiceSettings(): Promise<UpsertInvoiceSettings> {
-  if (cloud())
-    return pick(
+  if (cloud()) {
+    const remote = pick(
       await api<Record<string, unknown>>("/api/settings"),
       INVOICE_KEYS,
     );
+    return {
+      ...INVOICE_DEFAULT,
+      ...remote,
+      show_clankbook_footer:
+        remote.show_clankbook_footer == null
+          ? 1
+          : Number(remote.show_clankbook_footer)
+            ? 1
+            : 0,
+    };
+  }
   const db = await getDb();
   const rows = await db.select<InvoiceSettings[]>(
     "SELECT * FROM settings_invoice WHERE id = 1",
   );
-  if (!rows[0]) return INVOICE_DEFAULT;
+  if (!rows[0]) return { ...INVOICE_DEFAULT };
   const { id: _, created_at: __, updated_at: ___, ...data } = rows[0];
-  return data;
+  return {
+    ...data,
+    show_clankbook_footer:
+      data.show_clankbook_footer == null ? 1 : Number(data.show_clankbook_footer) ? 1 : 0,
+  };
 }
 
 export async function saveInvoiceSettings(
   data: UpsertInvoiceSettings,
 ): Promise<void> {
-  if (cloud()) return saveRemoteInvoice(data);
+  const showFooter = data.show_clankbook_footer ? 1 : 0;
+  if (cloud()) return saveRemoteInvoice({ ...data, show_clankbook_footer: showFooter });
   const db = await getDb();
   await db.execute(
-    `INSERT INTO settings_invoice (id, currency, decimal_places, days_till_due, due_surcharge, notes, invoice_number_format, invoice_number_incrementor, company_logo_data_url)
-		 VALUES (1, $1, $2, $3, $4, $5, $6, $7, $8)
+    `INSERT INTO settings_invoice (id, currency, decimal_places, days_till_due, due_surcharge, notes, invoice_number_format, invoice_number_incrementor, company_logo_data_url, show_clankbook_footer)
+		 VALUES (1, $1, $2, $3, $4, $5, $6, $7, $8, $9)
 		 ON CONFLICT(id) DO UPDATE SET
 		 currency = excluded.currency,
 		 decimal_places = excluded.decimal_places,
@@ -266,6 +283,7 @@ export async function saveInvoiceSettings(
 		 invoice_number_format = excluded.invoice_number_format,
 		 invoice_number_incrementor = excluded.invoice_number_incrementor,
 		 company_logo_data_url = excluded.company_logo_data_url,
+		 show_clankbook_footer = excluded.show_clankbook_footer,
 		 updated_at = CURRENT_TIMESTAMP`,
     [
       data.currency,
@@ -276,6 +294,7 @@ export async function saveInvoiceSettings(
       data.invoice_number_format,
       data.invoice_number_incrementor,
       data.company_logo_data_url,
+      showFooter,
     ],
   );
 }

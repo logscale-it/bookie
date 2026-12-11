@@ -17,12 +17,14 @@
 		notes: '',
 		invoice_number_format: 'RE-{YYYY}-{COUNT}',
 		invoice_number_incrementor: 1,
-		company_logo_data_url: null as string | null
+		company_logo_data_url: null as string | null,
+		show_clankbook_footer: 1
 	});
 	let decimalPlaces = $state('2');
 	let daysTillDue = $state('14');
 	let dueSurcharge = $state('0');
 	let incrementor = $state('1');
+	let showClankbookFooter = $state(true);
 	let logoFiles = $state<FileList | null>(null);
 	let loading = $state(true);
 	let saving = $state(false);
@@ -33,6 +35,7 @@
 		daysTillDue = String(form.days_till_due);
 		dueSurcharge = String(form.due_surcharge);
 		incrementor = String(form.invoice_number_incrementor);
+		showClankbookFooter = form.show_clankbook_footer !== 0;
 		loading = false;
 	});
 
@@ -54,6 +57,7 @@
 		form.days_till_due = Number(daysTillDue) || 0;
 		form.due_surcharge = Number(dueSurcharge) || 0;
 		form.invoice_number_incrementor = Math.max(1, Number(incrementor) || 1);
+		form.show_clankbook_footer = showClankbookFooter ? 1 : 0;
 		try {
 			await saveInvoiceSettings(form);
 			toasts.success(t('settings.invoiceSaved'));
@@ -95,6 +99,20 @@
 					<img src={form.company_logo_data_url} alt={t('settings.companyLogo')} class="h-[88px] w-auto max-w-[200px] rounded-xl bg-white object-contain p-2 ring-1 ring-zinc-900/10 dark:ring-white/10" />
 				{/if}
 				<div class="flex-1"><FileUpload bind:files={logoFiles} label={t('settings.uploadLogo')} accept="image/*" /></div>
+			</div>
+			<div class="border-t border-zinc-100 pt-4 dark:border-zinc-700/70">
+				<label class="flex cursor-pointer items-start gap-3">
+					<input
+						type="checkbox"
+						bind:checked={showClankbookFooter}
+						data-testid="toggle-clankbook-footer"
+						class="mt-0.5 h-4 w-4 rounded border-zinc-300 text-accent-600 focus:ring-accent-500/40 dark:border-zinc-600 dark:bg-zinc-800"
+					/>
+					<span class="space-y-0.5">
+						<span class="block text-sm font-medium text-zinc-900 dark:text-zinc-100">{t('settings.showClankbookFooter')}</span>
+						<span class="block text-xs text-zinc-500 dark:text-zinc-400">{t('settings.showClankbookFooterHint')}</span>
+					</span>
+				</label>
 			</div>
 		</section>
 

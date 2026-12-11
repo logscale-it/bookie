@@ -14,7 +14,7 @@
 **Clanker-first, local-first invoicing & bookkeeping for freelancers and small businesses.**
 Built around your clanker (AI agent) — connect via MCP, drop receipts for automatic AI capture, and keep your books local, free, and open source. No subscription, no cloud required. ~6 MB.
 
-[⬇ Download for Windows / macOS / Linux](https://github.com/logscale-it/clankbook/releases/latest) · [🌐 Website](https://logscale-it.github.io/clankbook/) · [🇩🇪 Deutsch](README.de.md)
+[⬇ Download for Windows / macOS / Linux](https://github.com/logscale-it/clankbook/releases/latest) · [🌐 Website](https://clankbook.app/en/) · [🇩🇪 Deutsch](README.de.md)
 
 <p align="center"><img src="docs/screenshots/dashboard-profit-loss.jpg" alt="Clankbook dashboard with profit and loss" width="800"></p>
 
@@ -38,7 +38,7 @@ A free, offline, agent-ready alternative to subscription invoicing tools like le
 
 ## Download & install
 
-Get the installer from the [website](https://logscale-it.github.io/clankbook/) (it detects your OS) or straight from the [latest release](https://github.com/logscale-it/clankbook/releases/latest):
+Get the installer from the [website](https://clankbook.app/en/#download) (it detects your OS) or straight from the [latest release](https://github.com/logscale-it/clankbook/releases/latest):
 
 - **Windows:** `.msi` or `.exe`
 - **macOS:** `.dmg` (Apple Silicon)
@@ -65,9 +65,9 @@ Clankbook stays fully usable offline. If you work as a team or want your clanker
 - 🔐 Two-factor authentication; the session token is kept in the OS keyring
 - 📦 One-time move of your local data (including receipt files) into an empty cloud company; your local file stays untouched and is back when you sign out
 - 💾 Cloud export of all company data and receipts, also without an active subscription
-- 🤖 Your own AI agent via MCP ([`mcp.ts`](mcp.ts)): record and look up incoming invoices and companies and export the DATEV Buchungsstapel per month, quarter or year, with a revocable API token limited to exactly that (Einstellungen → Cloud)
+- 🤖 Your own AI agent via MCP ([`mcp.ts`](mcp.ts)): record and look up incoming invoices (`find_invoices`, `add_invoice`, `attach_document`), companies (`list_companies`, `save_company`), projects and time entries (`list_projects`, `list_time_entries`, `add_time_entry`, `update_time_entry`, `delete_time_entry`), and export the DATEV Buchungsstapel (`export_datev`), with a revocable API token limited to exactly that (Einstellungen → Cloud)
 
-Billed per seat (5 €/month). Without signing in, nothing leaves your machine.
+Local desktop is free forever (MIT). Optional cloud plans: **Solo Comfort** €9/month (€79/year) or **Clankbook Cloud Team** €29/month up to 3 seats (+€7/seat; Founding offer €19/month) — 14-day free trial at [clankbook.app](https://clankbook.app/en/#pricing). Without signing in, nothing leaves your machine.
 
 <p align="center"><img src="docs/screenshots/cloud-team.jpg" alt="Team page in cloud mode with hours per person and monthly approvals" width="800"></p>
 

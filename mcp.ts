@@ -1,6 +1,7 @@
 // MCP server (stdio) for Clankbook Cloud: incoming invoices (Eingangsrechnungen) with an
-// optional receipt file, companies (Kunden/Lieferanten) and the DATEV export. A thin client of the
-// clankbook-server REST API, so tenancy, authz, validation and the audit trail stay there.
+// optional receipt file, companies (Kunden/Lieferanten), projects and time entries
+// (Stundenbuchungen), and the DATEV export. A thin client of the clankbook-server REST API,
+// so tenancy, authz, validation and the audit trail stay there.
 //
 // Auth is an API token the member creates in the desktop app (Einstellungen -> Konto ->
 // API-Token): bound to one company, limited to the calls below (the DATEV export also
@@ -63,10 +64,92 @@ async function attach(c: Cfg, id: number, r: Awaited<ReturnType<typeof receipt>>
 
 const INVOICE = ["invoice_number", "invoice_date", "supplier_id", "net_cents", "tax_cents", "status", "paid_date", "notes"];
 const COMPANY = ["customer_number", "type", "name", "contact_name", "email", "phone", "website", "street", "postal_code", "city", "country_code", "vat_id"];
+const PROJECT = ["customer_id", "project_number", "name", "description", "status", "hourly_rate_cents", "budget_minutes", "budget_cents", "starts_on", "ends_on"];
 
 const pick = (keys: string[], a: Args) => Object.fromEntries(keys.filter((k) => k in a).map((k) => [k, a[k]]));
 const norm = (v: unknown) => String(v ?? "").trim().toLowerCase();
+const round2 = (n: number) => Math.round(n * 100) / 100;
 const invoice = (r: Args) => ({ id: r.id, ...pick([...INVOICE, "supplier_name", "gross_cents", "file_name"], r), has_document: r.s3_key != null });
+const project = (r: Args) => ({ id: r.id, ...pick(PROJECT, r) });
+const timeEntry = (r: Args) => ({
+  id: r.id,
+  entry_date: r.entry_date,
+  project_id: r.project_id ?? null,
+  customer_id: r.customer_id ?? null,
+  started_at: r.started_at ?? null,
+  ended_at: r.ended_at ?? null,
+  duration_minutes: r.duration_minutes ?? null,
+  hours: r.duration_minutes == null ? null : round2(Number(r.duration_minutes) / 60),
+  description: r.description ?? null,
+  billable: Boolean(r.billable),
+  billed: Boolean(r.billed),
+  approved: r.approved_at != null,
+  locked: r.approved_at != null || r.source_entry_id != null || Boolean(r.billed),
+});
+
+const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
+const HHMM = /^\d{2}:\d{2}(:\d{2})?$/;
+
+function normTimestamp(v: unknown, entryDate?: string): string | null | undefined {
+  if (v === undefined) return undefined;
+  if (v === null || v === "") return null;
+  const s = String(v).trim();
+  if (HHMM.test(s)) {
+    if (!entryDate || !ISO_DAY.test(entryDate)) throw new Error("entry_date (YYYY-MM-DD) is required when started_at/ended_at uses HH:MM");
+    return `${entryDate}T${s.length === 5 ? `${s}:00` : s}`;
+  }
+  return s;
+}
+
+function buildTimePayload(a: Args, requireDuration: boolean): Args {
+  const payload: Args = {};
+  if (a.entry_date !== undefined) {
+    if (typeof a.entry_date !== "string" || !ISO_DAY.test(a.entry_date)) throw new Error("entry_date must be YYYY-MM-DD");
+    payload.entry_date = a.entry_date;
+  }
+  if ("project_id" in a) payload.project_id = a.project_id;
+  if ("customer_id" in a) payload.customer_id = a.customer_id;
+  if ("description" in a) payload.description = a.description;
+  if ("billable" in a) payload.billable = a.billable ? 1 : 0;
+
+  const started = normTimestamp(a.started_at, payload.entry_date);
+  const ended = normTimestamp(a.ended_at, payload.entry_date);
+  if (started !== undefined) payload.started_at = started;
+  if (ended !== undefined) payload.ended_at = ended;
+
+  let mins: number | undefined;
+  if (a.duration_minutes !== undefined) {
+    if (typeof a.duration_minutes !== "number" || !Number.isInteger(a.duration_minutes) || a.duration_minutes < 0) {
+      throw new Error("duration_minutes must be a non-negative integer");
+    }
+    mins = a.duration_minutes;
+  } else if (a.hours !== undefined) {
+    if (typeof a.hours !== "number" || !Number.isFinite(a.hours) || a.hours < 0) {
+      throw new Error("hours must be a non-negative number");
+    }
+    mins = Math.round(a.hours * 60);
+  } else if (typeof started === "string" && typeof ended === "string") {
+    const startMs = Date.parse(started);
+    const endMs = Date.parse(ended);
+    if (!Number.isFinite(startMs) || !Number.isFinite(endMs) || endMs < startMs) {
+      throw new Error("ended_at must be a valid timestamp on or after started_at");
+    }
+    mins = Math.round((endMs - startMs) / 60_000);
+  }
+
+  if (mins !== undefined) {
+    payload.duration_minutes = mins;
+  } else if (requireDuration) {
+    throw new Error("provide duration_minutes, hours, or both started_at and ended_at");
+  }
+  return payload;
+}
+
+const sameTimeEntry = (p: Args, r: Args) =>
+  p.entry_date === r.entry_date
+  && (p.project_id ?? null) === (r.project_id ?? null)
+  && (p.duration_minutes ?? null) === (r.duration_minutes ?? null)
+  && norm(p.description) === norm(r.description);
 
 // Already booked? Same number (unless the suppliers are known and differ); without a
 // number: same supplier, date and gross amount.
@@ -74,7 +157,7 @@ const sameInvoice = (a: Args, r: Args) => a.invoice_number
   ? norm(a.invoice_number) === norm(r.invoice_number) && (a.supplier_id == null || r.supplier_id == null || a.supplier_id === r.supplier_id)
   : (a.supplier_id ?? null) === r.supplier_id && a.invoice_date === r.invoice_date && (a.net_cents ?? 0) + (a.tax_cents ?? 0) === r.gross_cents;
 
-const str = { type: "string" }, int = { type: "integer" };
+const str = { type: "string" }, int = { type: "integer" }, num = { type: "number" }, bool = { type: "boolean" };
 const day = { type: "string", description: "YYYY-MM-DD" };
 
 const TOOLS: { name: string; description: string; inputSchema: Args; run: (c: Cfg, a: Args) => Promise<unknown> }[] = [
@@ -172,6 +255,123 @@ const TOOLS: { name: string; description: string; inputSchema: Args; run: (c: Cf
       const file = join(a.directory, l.file_name);
       await Bun.write(file, await res.arrayBuffer()); // the bytes as sent: Windows-1252, as DATEV expects
       return { exported: true, file, from: l.from, to: l.to, bookings: l.bookings };
+    },
+  },
+  {
+    name: "list_projects",
+    description: "List projects of the active company (use to resolve project_id, customer_id and hourly_rate_cents when booking time). Optional filters; hourly_rate_cents and budget_cents are included only when the token owner has finance access.",
+    inputSchema: { type: "object", properties: {
+      query: { type: "string", description: "substring of project name, project_number or description" },
+      customer_id: int,
+      status: { type: "string", description: "exact project status, e.g. active, completed, archived" },
+      active: { ...bool, description: "true = status active only, false = non-active only" },
+    } },
+    run: async (c, a) => {
+      const q = norm(a.query);
+      return (await api(c, "/api/projects") as Args[])
+        .filter((r) =>
+          (!q || [r.name, r.project_number, r.description].some((v) => norm(v).includes(q)))
+          && (a.customer_id == null || r.customer_id === a.customer_id)
+          && (!a.status || norm(r.status) === norm(a.status))
+          && (a.active == null || (norm(r.status) === "active") === Boolean(a.active)))
+        .map(project);
+    },
+  },
+  {
+    name: "list_time_entries",
+    description: "Search and filter time entries (Stundenbuchungen) of the active company, newest first. Members without team_time grant see only their own entries. Returns summary totals (total, total_minutes, total_hours, billable_minutes, billable_hours) plus up to 200 matching rows.",
+    inputSchema: { type: "object", properties: {
+      project_id: int,
+      customer_id: int,
+      date_from: day,
+      date_to: day,
+      billable: bool,
+      billed: { ...bool, description: "true = already linked to an invoice, false = unbilled" },
+      query: { type: "string", description: "substring of description" },
+    } },
+    run: async (c, a) => {
+      const q = norm(a.query);
+      const rows = (await api(c, "/api/time-entries") as Args[]).filter((r) =>
+        (a.project_id == null || r.project_id === a.project_id)
+        && (a.customer_id == null || r.customer_id === a.customer_id)
+        && (!a.date_from || r.entry_date >= a.date_from)
+        && (!a.date_to || r.entry_date <= a.date_to)
+        && (a.billable == null || Boolean(r.billable) === Boolean(a.billable))
+        && (a.billed == null || Boolean(r.billed) === Boolean(a.billed))
+        && (!q || norm(r.description).includes(q)));
+      const total_minutes = rows.reduce((s, r) => s + Number(r.duration_minutes ?? 0), 0);
+      const billable_minutes = rows.reduce((s, r) => s + (r.billable ? Number(r.duration_minutes ?? 0) : 0), 0);
+      return {
+        total: rows.length,
+        total_minutes,
+        total_hours: round2(total_minutes / 60),
+        billable_minutes,
+        billable_hours: round2(billable_minutes / 60),
+        entries: rows.slice(0, 200).map(timeEntry),
+      };
+    },
+  },
+  {
+    name: "add_time_entry",
+    description: "Book a time entry (Stundenbuchung) for the token owner. Provide duration_minutes, hours (e.g. 1.5), or started_at + ended_at (ISO timestamp or HH:MM). If project_id is set and customer_id is omitted, customer_id is filled from the project. Refuses and returns duplicate_of when an entry with the same date, project, duration and description already exists; pass allow_duplicate to book anyway.",
+    inputSchema: { type: "object", required: ["entry_date"], properties: {
+      entry_date: day,
+      project_id: int,
+      customer_id: int,
+      duration_minutes: { ...int, description: "non-negative integer minutes (alternative to hours or started_at/ended_at)" },
+      hours: { ...num, description: "decimal hours, e.g. 1.5 -> 90 minutes" },
+      started_at: { type: "string", description: "HH:MM or ISO timestamp" },
+      ended_at: { type: "string", description: "HH:MM or ISO timestamp" },
+      description: str,
+      billable: { ...bool, description: "default true" },
+      allow_duplicate: bool,
+    } },
+    run: async (c, a) => {
+      const payload = buildTimePayload(a, true);
+      if (payload.billable === undefined) payload.billable = 1;
+      if (payload.project_id != null && payload.customer_id === undefined) {
+        const p = (await api(c, "/api/projects") as Args[]).find((x) => x.id === payload.project_id);
+        if (p?.customer_id != null) payload.customer_id = p.customer_id;
+      }
+      if (!a.allow_duplicate) {
+        const dup = (await api(c, "/api/time-entries") as Args[]).filter((r) => sameTimeEntry(payload, r));
+        if (dup.length) return { created: false, duplicate_of: dup.map(timeEntry) };
+      }
+      const row = await api(c, "/api/time-entries", "POST", payload);
+      return { created: true, entry: timeEntry(row) };
+    },
+  },
+  {
+    name: "update_time_entry",
+    description: "Update fields of an existing time entry by id. Fails with 409 locked if the entry is approved, billed on an invoice, or a read-only subcontractor mirror.",
+    inputSchema: { type: "object", required: ["id"], properties: {
+      id: int,
+      entry_date: day,
+      project_id: { type: ["integer", "null"] },
+      customer_id: { type: ["integer", "null"] },
+      duration_minutes: int,
+      hours: num,
+      started_at: { type: ["string", "null"], description: "HH:MM (with entry_date) or ISO timestamp" },
+      ended_at: { type: ["string", "null"], description: "HH:MM (with entry_date) or ISO timestamp" },
+      description: { type: ["string", "null"] },
+      billable: bool,
+    } },
+    run: async (c, a) => {
+      if (!Number.isInteger(a.id)) throw new Error("id must be an integer");
+      const payload = buildTimePayload(a, false);
+      if (Object.keys(payload).length === 0) throw new Error("provide at least one field to update");
+      const row = await api(c, `/api/time-entries/${a.id}`, "PATCH", payload);
+      return { entry: timeEntry(row) };
+    },
+  },
+  {
+    name: "delete_time_entry",
+    description: "Delete a time entry by id. Fails with 409 locked if the entry is approved, billed on an invoice, or a read-only subcontractor mirror.",
+    inputSchema: { type: "object", required: ["id"], properties: { id: int } },
+    run: async (c, a) => {
+      if (!Number.isInteger(a.id)) throw new Error("id must be an integer");
+      await api(c, `/api/time-entries/${a.id}`, "DELETE");
+      return { deleted: true, id: a.id };
     },
   },
 ];
