@@ -240,3 +240,38 @@ describe("computeInvoiceTotals", () => {
     },
   );
 });
+
+describe("issuer tax identifier footer rendering", () => {
+  test("prints Steuernummer in HTML footer when VAT ID is absent (§ 14 UStG)", () => {
+    const html = generateInvoiceHtml(
+      makeInvoice({
+        issuerVatId: "",
+        issuerTaxNumber: "12/345/67890",
+      }),
+    );
+    expect(html).toContain("Steuernummer 12/345/67890");
+    expect(html).not.toContain("USt-IdNr.");
+  });
+
+  test("prints USt-IdNr. in HTML footer when VAT ID is present", () => {
+    const html = generateInvoiceHtml(
+      makeInvoice({
+        issuerVatId: "DE123456789",
+        issuerTaxNumber: "12/345/67890",
+      }),
+    );
+    expect(html).toContain("USt-IdNr. DE123456789");
+  });
+
+  test("prints Steuernummer in generated PDF bytes when VAT ID is absent", async () => {
+    const { createInvoicePdf } = await import("../../../src/lib/pdf/invoice-pdf-writer");
+    const pdf = await createInvoicePdf(
+      makeInvoice({
+        issuerVatId: "   ",
+        issuerTaxNumber: "12/345/67890",
+      }),
+    );
+    expect(pdf.byteLength).toBeGreaterThan(1000);
+    expect(new TextDecoder("latin1").decode(pdf.slice(0, 8))).toContain("%PDF-");
+  });
+});

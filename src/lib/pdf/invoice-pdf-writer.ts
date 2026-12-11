@@ -346,7 +346,9 @@ export async function createInvoicePdf(data: InvoicePdfData, opts: CreateInvoice
 	const colWidth = CW / 3;
 	for (const p of f2Parts) { const tw = textWidthMm(p, font, fSize); drawText(page, p, col2X + (colWidth - tw) / 2, fy, font, fSize, C.light); fy += 2.2; }
 
-	const f3Parts = [data.issuerVatId ? `${profile.vatIdLabel} ${data.issuerVatId}` : '', data.issuerTaxNumber && profile.requiredPdfFields.includes('taxId') ? `${profile.taxIdLabel} ${data.issuerTaxNumber}` : '', data.issuerWebsite || ''].filter(Boolean);
+	const vatId = data.issuerVatId?.trim() ?? '';
+	const taxNumber = data.issuerTaxNumber?.trim() ?? '';
+	const f3Parts = [vatId ? `${profile.vatIdLabel} ${vatId}` : '', taxNumber && (!vatId || profile.requiredPdfFields.includes('taxId')) ? `${profile.taxIdLabel} ${taxNumber}` : '', data.issuerWebsite || ''].filter(Boolean);
 	fy = footerY;
 	for (const p of f3Parts) { drawTextRight(page, p, PW - MR, fy, font, fSize, C.light); fy += 2.2; }
 

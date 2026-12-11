@@ -159,10 +159,12 @@ export function generateInvoiceHtml(data: InvoicePdfData): string {
 		data.issuerBankBic ? `BIC ${data.issuerBankBic}` : ''
 	].filter(Boolean);
 
+	const vatId = data.issuerVatId?.trim() ?? '';
+	const taxNumber = data.issuerTaxNumber?.trim() ?? '';
 	const footerCol3Parts = [
-		data.issuerVatId ? `${profile.vatIdLabel} ${data.issuerVatId}` : '',
-		data.issuerTaxNumber && profile.requiredPdfFields.includes('taxId')
-			? `${profile.taxIdLabel} ${data.issuerTaxNumber}`
+		vatId ? `${profile.vatIdLabel} ${vatId}` : '',
+		taxNumber && (!vatId || profile.requiredPdfFields.includes('taxId'))
+			? `${profile.taxIdLabel} ${taxNumber}`
 			: '',
 		data.issuerWebsite || ''
 	].filter(Boolean);
