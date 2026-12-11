@@ -5,10 +5,18 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
-- Renamed the application and repository from Bookie to **Clankbook** (bundle identifier `com.logscale.clankbook`,
-  database `clankbook.db`, default cloud server `https://clankbook.logscale-it.com`, MCP env vars `CLANKBOOK_URL` /
-  `CLANKBOOK_TOKEN`, new Clankbook app icon). Existing Bookie installs automatically migrate their data directory,
-  SQLite database, OS keyring entries, and browser storage settings on first start.
+## [0.2.0] - 2026-12-11
+
+- **Rebrand from Bookie to Clankbook:** Due to a naming/trademark conflict with an existing German book company
+  (*Namens-/Markenkonflikt mit einem bestehenden Buchunternehmen bzw. anderem Firmennamen*), Bookie has been renamed to
+  **Clankbook**.
+- New domains: Website at `https://clankbook.app`, default Clankbook Cloud server at `https://api.clankbook.app`
+  (updated default in Einstellungen → Cloud).
+- Renamed the application, crate, bundle identifier (`com.logscale.clankbook`), SQLite database (`clankbook.db`),
+  MCP env vars (`CLANKBOOK_URL` / `CLANKBOOK_TOKEN`, with `BOOKIE_URL` / `BOOKIE_TOKEN` fallbacks), and shipped the
+  new Clankbook app icon.
+- Existing Bookie installations automatically migrate their data/config directory, SQLite database (including WAL/SHM
+  siblings), OS keyring entries, and browser storage settings on first start.
 
 ## [0.1.21] - 2026-12-06
 
