@@ -22,7 +22,7 @@ A free, offline, agent-ready alternative to subscription invoicing tools like le
 
 ### Why Clankbook?
 
-- 🤖 **Built for your clanker (MCP):** let your AI agent (Claude Code & co.) book incoming invoices with receipts, manage companies, and export DATEV batches via [`mcp.ts`](mcp.ts) or hosted `/mcp` with scoped, revocable API tokens
+- 🤖 **Built for your clanker (MCP):** connect **Antigravity, Gemini CLI, OpenAI Codex, Claude Code, Claude Desktop, Cursor, VS Code, Windsurf, OpenCode** or any MCP client via [`mcp.ts`](mcp.ts) — with an interactive setup selector in **Settings → Cloud** and scoped, revocable API tokens for incoming invoices, receipts, companies, time entries, and DATEV exports
 - 📥 **AI inbox folder:** drop receipts (PDF, image, e-invoice XML) into a folder of your choice; Clankbook reads them automatically and books them as open incoming invoices for review
 - 💬 **Built-in assistant:** ask questions right on the page you are looking at (with your own API key locally, or via Clankbook Cloud)
 - 🧾 Create invoices with country-specific mandatory fields (profiles for DE, AT, CH, FR, NL, US)

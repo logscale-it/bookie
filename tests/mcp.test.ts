@@ -191,6 +191,14 @@ describe("MCP time-tracking tools", () => {
       "update_time_entry",
       "delete_time_entry",
     ]);
+    // Strict MCP clients (Google Gemini / Antigravity, OpenAI) require scalar JSON Schema
+    // `type` strings rather than union arrays like ["integer", "null"].
+    for (const tool of res!.result.tools) {
+      expect(typeof tool.inputSchema.type).toBe("string");
+      for (const prop of Object.values(tool.inputSchema.properties ?? {}) as any[]) {
+        expect(typeof prop.type).toBe("string");
+      }
+    }
   });
 
   test("list_projects filters by query, customer_id, status and active flag", async () => {
@@ -343,5 +351,24 @@ describe("MCP time-tracking tools", () => {
     expect(okDel).toBe(true);
     expect(del).toEqual({ deleted: true, id: 11 });
     expect(entries.some((e) => e.id === 11)).toBe(false);
+  });
+
+  test("standalone stdio transport works over stdin/stdout with readline", async () => {
+    const p = Bun.spawn(["bun", `${import.meta.dir}/../mcp.ts`], {
+      stdin: "pipe",
+      stdout: "pipe",
+      stderr: "pipe",
+      env: { PATH: process.env.PATH ?? "", CLANKBOOK_URL: cfg.url, CLANKBOOK_TOKEN: cfg.token },
+    });
+    const init = JSON.stringify({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-06-18" } });
+    const note = JSON.stringify({ jsonrpc: "2.0", method: "notifications/initialized" });
+    const list = JSON.stringify({ jsonrpc: "2.0", id: 2, method: "tools/list" });
+    p.stdin.write(`${init}\r\n${note}\nnot-json\n${list}\n`);
+    p.stdin.end();
+    const lines = (await new Response(p.stdout).text()).trim().split("\n").filter(Boolean).map((l) => JSON.parse(l));
+    expect(lines.map((m: any) => m.id)).toEqual([1, null, 2]);
+    expect(lines[0].result.serverInfo.name).toBe("clankbook");
+    expect(lines[1].error.code).toBe(-32700);
+    expect(lines[2].result.tools).toHaveLength(11);
   });
 });

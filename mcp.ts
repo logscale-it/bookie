@@ -8,19 +8,28 @@
 // needs the member's reports permission), revocable there.
 // No password ever reaches this script.
 //
+// Works with any MCP stdio client (Antigravity, Gemini CLI, OpenAI Codex, Claude Code,
+// Claude Desktop, Cursor, VS Code, Windsurf, OpenCode, ...):
+//
+//   agy mcp add -e CLANKBOOK_URL=https://... -e CLANKBOOK_TOKEN=bk.... clankbook -- bun /path/to/mcp.ts
+//   gemini mcp add -e CLANKBOOK_URL=https://... -e CLANKBOOK_TOKEN=bk.... clankbook bun /path/to/mcp.ts
+//   codex mcp add clankbook --env CLANKBOOK_URL=https://... --env CLANKBOOK_TOKEN=bk.... -- bun /path/to/mcp.ts
 //   claude mcp add clankbook -e CLANKBOOK_URL=https://... -e CLANKBOOK_TOKEN=bk.... -- bun /path/to/mcp.ts
 //
-// Standalone on purpose (only Bun/node built-ins): one file to download and run.
+// Standalone on purpose (only Node/Bun built-ins): one file to download and run.
 // Hand-written JSON-RPC (newline-delimited, the MCP stdio transport): four methods, no SDK.
 
-import { basename, extname, isAbsolute, join } from "node:path";
+import { readFile, stat, writeFile } from "node:fs/promises";
+import { basename, extname, isAbsolute, join, resolve } from "node:path";
+import { createInterface } from "node:readline";
+import { fileURLToPath } from "node:url";
 
 export type Cfg = { url: string; token: string };
 type Args = Record<string, any>;
 
 function config(): Cfg {
-  const url = (Bun.env.CLANKBOOK_URL ?? Bun.env.BOOKIE_URL ?? "").replace(/\/+$/, ""),
-    token = Bun.env.CLANKBOOK_TOKEN ?? Bun.env.BOOKIE_TOKEN ?? "";
+  const url = (process.env.CLANKBOOK_URL ?? process.env.BOOKIE_URL ?? "").replace(/\/+$/, ""),
+    token = process.env.CLANKBOOK_TOKEN ?? process.env.BOOKIE_TOKEN ?? "";
   if (!url || !token) throw new Error("CLANKBOOK_URL and CLANKBOOK_TOKEN are not set (token: Clankbook -> Einstellungen -> Konto -> API-Token)");
   // The token must not cross the network in clear text.
   if (!/^(https:\/\/|http:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$)/.test(url)) throw new Error("CLANKBOOK_URL must be https:// (http only for localhost)");
@@ -47,15 +56,16 @@ const TYPES: Record<string, string> = { ".pdf": "application/pdf", ".png": "imag
 async function receipt(path: string) {
   const type = TYPES[extname(path).toLowerCase()];
   if (!type) throw new Error(`unsupported file type (pdf, png, jpg, webp, xml): ${path}`);
-  const file = Bun.file(path);
-  if (!(await file.exists()) || !file.size) throw new Error(`file not found or empty: ${path}`);
-  return { type, file, name: basename(path) };
+  const info = await stat(path).catch(() => null);
+  if (!info || !info.isFile() || !info.size) throw new Error(`file not found or empty: ${path}`);
+  return { type, path, size: info.size, name: basename(path) };
 }
 
 // Presigned PUT straight to the bucket, then the confirm that drops a replaced receipt.
 async function attach(c: Cfg, id: number, r: Awaited<ReturnType<typeof receipt>>): Promise<Args> {
-  const up = await api(c, `/api/incoming-invoices/${id}/receipt-url`, "POST", { content_type: r.type, size: r.file.size, file_name: r.name });
-  const put = await fetch(up.url, { method: "PUT", headers: { "content-type": r.type }, body: await r.file.arrayBuffer(), signal: AbortSignal.timeout(120_000) });
+  const up = await api(c, `/api/incoming-invoices/${id}/receipt-url`, "POST", { content_type: r.type, size: r.size, file_name: r.name });
+  const bytes = await readFile(r.path);
+  const put = await fetch(up.url, { method: "PUT", headers: { "content-type": r.type }, body: bytes, signal: AbortSignal.timeout(120_000) });
   if (!put.ok) throw new Error(`upload failed: ${put.status}`);
   return api(c, `/api/incoming-invoices/${id}/receipt`, "POST", { s3_key: up.invoice.s3_key });
 }
@@ -253,7 +263,7 @@ const TOOLS: { name: string; description: string; inputSchema: Args; run: (c: Cf
       const res = await fetch(c.url + l.path, { signal: AbortSignal.timeout(60_000) });
       if (!res.ok) throw new Error(`download failed: ${res.status}`);
       const file = join(a.directory, l.file_name);
-      await Bun.write(file, await res.arrayBuffer()); // the bytes as sent: Windows-1252, as DATEV expects
+      await writeFile(file, Buffer.from(await res.arrayBuffer())); // the bytes as sent: Windows-1252, as DATEV expects
       return { exported: true, file, from: l.from, to: l.to, bookings: l.bookings };
     },
   },
@@ -347,13 +357,15 @@ const TOOLS: { name: string; description: string; inputSchema: Args; run: (c: Cf
     inputSchema: { type: "object", required: ["id"], properties: {
       id: int,
       entry_date: day,
-      project_id: { type: ["integer", "null"] },
-      customer_id: { type: ["integer", "null"] },
+      // Scalar JSON Schema types (no ["integer", "null"] unions) so strict clients like
+      // Google Gemini / Antigravity and OpenAI accept every tool schema; null still clears at runtime.
+      project_id: { ...int, description: "project id (pass null to clear)" },
+      customer_id: { ...int, description: "customer id (pass null to clear)" },
       duration_minutes: int,
       hours: num,
-      started_at: { type: ["string", "null"], description: "HH:MM (with entry_date) or ISO timestamp" },
-      ended_at: { type: ["string", "null"], description: "HH:MM (with entry_date) or ISO timestamp" },
-      description: { type: ["string", "null"] },
+      started_at: { type: "string", description: "HH:MM (with entry_date) or ISO timestamp (pass null to clear)" },
+      ended_at: { type: "string", description: "HH:MM (with entry_date) or ISO timestamp (pass null to clear)" },
+      description: { type: "string", description: "entry description (pass null to clear)" },
       billable: bool,
     } },
     run: async (c, a) => {
@@ -399,8 +411,13 @@ export async function handle(cfg: () => Cfg, msg: Args): Promise<Args | undefine
   }
 }
 
-if (import.meta.main) {
-  for await (const line of console) {
+const isMain =
+  ("main" in import.meta && Boolean((import.meta as { main?: boolean }).main)) ||
+  (process.argv[1] !== undefined && resolve(process.argv[1]) === fileURLToPath(import.meta.url));
+
+if (isMain) {
+  const rl = createInterface({ input: process.stdin, crlfDelay: Infinity });
+  for await (const line of rl) {
     if (!line.trim()) continue;
     let out: Args | undefined;
     try {

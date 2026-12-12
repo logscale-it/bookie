@@ -22,7 +22,7 @@ Eine kostenlose, offline nutzbare und KI-Agenten-fähige Alternative zu Abo-Rech
 
 ### Warum Clankbook?
 
-- 🤖 **Für deinen Clanker gebaut (MCP):** dein KI-Agent (z. B. Claude Code) erfasst Eingangsrechnungen samt Beleg, pflegt Unternehmen und exportiert DATEV-Buchungsstapel per [`mcp.ts`](mcp.ts) oder gehostetem `/mcp` mit klar begrenzten, widerrufbaren API-Tokens
+- 🤖 **Für deinen Clanker gebaut (MCP):** verbinde **Antigravity, Gemini CLI, OpenAI Codex, Claude Code, Claude Desktop, Cursor, VS Code, Windsurf, OpenCode** oder jeden MCP-Client über [`mcp.ts`](mcp.ts) — mit interaktiver Clanker-Auswahl unter **Einstellungen → Cloud** und klar begrenzten, widerrufbaren API-Tokens für Eingangsrechnungen, Belege, Unternehmen, Stundenbuchungen und DATEV-Exporte
 - 📥 **KI-Eingangsordner:** Belege (PDF, Bild, E-Rechnung als XML) in einen Ordner deiner Wahl legen; Clankbook liest sie automatisch ein und legt sie als offene Eingangsrechnungen zum Prüfen an
 - 💬 **Eingebauter Assistent:** Fragen direkt zu den Zahlen auf der geöffneten Seite stellen (lokal mit eigenem API-Key oder über Clankbook Cloud)
 - 🧾 Rechnungen schreiben mit länderspezifischen Pflichtangaben (Profile für DE, AT, CH, FR, NL, US), inklusive Kleinunternehmer-Hinweis
