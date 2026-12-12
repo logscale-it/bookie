@@ -315,20 +315,35 @@ export async function attachReceipt(
 }
 
 /** Cloud only: attach a receipt the user picked. */
-export const uploadReceipt = (id: number, file: File) =>
-  attachReceipt(
+export async function uploadReceipt(id: number, file: File): Promise<void> {
+  if (isWeb()) {
+    const s = cloud();
+    if (!s) throw new Error("Not signed in to Clankbook Cloud");
+    const res = await fetch(`${s.url}/api/incoming-invoices/${id}/receipt/file`, {
+      method: "PUT",
+      headers: {
+        Authorization: `Bearer ${s.token}`,
+        "Content-Type": file.type || "application/octet-stream",
+        "X-File-Name": encodeURIComponent(file.name),
+      },
+      body: file,
+    });
+    if (!res.ok) {
+      let code = "upload_failed";
+      try {
+        const body = (await res.json()) as { error?: string };
+        if (body.error) code = body.error;
+      } catch {
+        // non-JSON error body
+      }
+      throw new CloudError(res.status, code);
+    }
+    return;
+  }
+  return attachReceipt(
     id,
     { content_type: file.type, size: file.size, file_name: file.name },
     async (url, contentType) => {
-      if (isWeb()) {
-        const res = await fetch(url, {
-          method: "PUT",
-          headers: { "Content-Type": contentType },
-          body: file,
-        });
-        if (!res.ok) throw new Error(`Upload failed: HTTP ${res.status}`);
-        return;
-      }
       // Raw-body IPC (see src/lib/fs.ts): bytes as the body, args in a header.
       return invoke("put_presigned_url", new Uint8Array(await file.arrayBuffer()), {
         headers: {
@@ -339,9 +354,19 @@ export const uploadReceipt = (id: number, file: File) =>
       });
     },
   );
+}
 
-/** Cloud only: the receipt bytes via a short-lived presigned GET. */
+/** Cloud only: the receipt bytes (via API proxy in Web Mode, presigned GET in Desktop). */
 export async function downloadReceipt(id: number): Promise<Uint8Array> {
+  if (isWeb()) {
+    const s = cloud();
+    if (!s) throw new Error("Not signed in to Clankbook Cloud");
+    const res = await fetch(`${s.url}/api/incoming-invoices/${id}/receipt/file`, {
+      headers: { Authorization: `Bearer ${s.token}` },
+    });
+    if (!res.ok) throw new Error(tp("dbErrors.receiptDownloadFailed", { status: res.status }));
+    return new Uint8Array(await res.arrayBuffer());
+  }
   const { url } = await api<{ url: string }>(
     `/api/incoming-invoices/${id}/receipt`,
   );

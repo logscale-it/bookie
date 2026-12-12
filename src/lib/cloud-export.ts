@@ -1,6 +1,7 @@
 import { join } from "@tauri-apps/api/path";
 import { api } from "./cloud";
 import { createZipArchive, type ZipEntryInput } from "./csv/datev-zip";
+import { downloadReceipt } from "./db/incoming-invoices";
 import { writeBinaryFile } from "./fs";
 import { saveFileBytes } from "./platform";
 
@@ -57,14 +58,13 @@ export async function saveCloudExportWeb(): Promise<number> {
   const incoming = [];
   const entries: ZipEntryInput[] = [];
   for (const { receipt_url, ...r } of data.incoming_invoices) {
-    if (!receipt_url) {
+    if (!receipt_url && !r.s3_key) {
       incoming.push(r);
       continue;
     }
-    const res = await fetch(receipt_url);
-    if (!res.ok) throw new Error(`Beleg ${r.id}: HTTP ${res.status}`);
+    const bytes = await downloadReceipt(r.id);
     const file = safeReceiptName(r.id, r.file_name);
-    entries.push({ name: file, data: new Uint8Array(await res.arrayBuffer()) });
+    entries.push({ name: file, data: bytes });
     incoming.push({ ...r, receipt_file: file });
   }
   entries.unshift({
