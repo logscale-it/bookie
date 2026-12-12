@@ -1,7 +1,8 @@
 <script lang="ts">
-	import { openUrl } from '@tauri-apps/plugin-opener';
 	import { save } from '@tauri-apps/plugin-dialog';
 	import { invoke } from '@tauri-apps/api/core';
+	import { isWeb, openExternal, saveFileBytes } from '$lib/platform';
+	import { createZipArchive } from '$lib/csv/datev-zip';
 	import AddEntryFormSection from '../../common/components/AddEntryFormSection.svelte';
 	import TextInput from '../../common/TextInput.svelte';
 	import Select from '../../common/Select.svelte';
@@ -205,7 +206,7 @@
 	async function openCustomerWebsite(rawWebsite: string | null) {
 		if (!rawWebsite) return;
 		const normalized = rawWebsite.startsWith('http') ? rawWebsite : `https://${rawWebsite}`;
-		await openUrl(normalized);
+		await openExternal(normalized);
 	}
 
 	async function handleDsgvoErase(customer: Customer) {
@@ -232,6 +233,17 @@
 		try {
 			const { exportCustomerData, suggestExportFileName } = await import('$lib/db/dsgvo_export');
 			const defaultName = suggestExportFileName(customer);
+			if (isWeb()) {
+				const { textEntries, binaryEntries } = await exportCustomerData(customer.id);
+				const enc = new TextEncoder();
+				const zipBytes = createZipArchive([
+					...textEntries.map(([name, text]) => ({ name, data: enc.encode(text) })),
+					...binaryEntries.map(([name, data]) => ({ name, data }))
+				]);
+				await saveFileBytes(defaultName, zipBytes, { mimeType: 'application/zip' });
+				toasts.success(tp('companies.dsgvoExported', { name: customer.name }));
+				return;
+			}
 			const filePath = await save({
 				title: t('companies.dsgvoExportSave'),
 				defaultPath: defaultName,

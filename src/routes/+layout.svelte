@@ -2,6 +2,7 @@
 	import '../app.css';
 	import type { Snippet } from 'svelte';
 	import { page } from '$app/state';
+	import { goto } from '$app/navigation';
 	import EmptyState from '../common/EmptyState.svelte';
 	import { onMount } from 'svelte';
 	import { startAutoBackupScheduler } from '$lib/s3/auto-backup';
@@ -34,6 +35,7 @@
 	} from '$lib/diagnostics/boot';
 	import { createLogger } from '$lib/logger';
 	import { api, cloud, loadCloudToken, logout } from '$lib/cloud';
+	import { isWeb } from '$lib/platform';
 	import { can, initials, isSub, loadSession, session } from '$lib/session.svelte';
 	import Presence from '../common/Presence.svelte';
 	import { presence } from '$lib/presence.svelte';
@@ -41,6 +43,7 @@
 	import OnboardingWizard from '../common/OnboardingWizard.svelte';
 	import TrialBanner from '../common/TrialBanner.svelte';
 	import UpgradeModal from '../common/UpgradeModal.svelte';
+	import WebAuthGate from '../common/WebAuthGate.svelte';
 	import { evaluateFirstRun, onboarding } from '$lib/onboarding.svelte';
 	import { clearDemoWorkspace } from '$lib/demo-data';
 
@@ -107,34 +110,8 @@
 		document.documentElement.classList.toggle('vibrancy', vibrant);
 	});
 
-	onMount(async () => {
-		// Schema-version check first: a MigrationOutOfDate is a very specific
-		// recovery flow (OBS-3.b) that must not be muddled with the general
-		// boot_check diagnostics view. If the schema is OK or the check
-		// failed for a non-version reason, fall through to boot_check.
-		const result = await runSchemaVersionCheck();
-		if (!result.ok && result.error.kind === 'MigrationOutOfDate') {
-			migrationError = result.error;
-			bootChecked = true;
-			return;
-		}
-		// The cloud session token comes from the OS keyring; pages call cloud()
-		// synchronously once bootChecked renders them.
-		await loadCloudToken();
-		await loadSession();
-		// Run boot_check FIRST (before any side-effectful schedulers) so we
-		// never start auto-backup against a broken environment (e.g. a
-		// read-only app-data dir would just fail silently).
-		await performBootCheck();
-		bootChecked = true;
-		if (bootStatus && hasBlockingFailure(bootStatus)) {
-			// Blocking failure: do not start side-effectful work, do not load
-			// org settings (the DB itself may be unreachable). The user fixes
-			// the issue and clicks "Erneut prüfen" which re-runs the flow via
-			// `performBootCheck`.
-			return;
-		}
-		startAutoBackupScheduler();
+	async function initWorkspace(): Promise<void> {
+		if (!isWeb()) startAutoBackupScheduler();
 		try {
 			const orgSettings = await getOrganizationSettings();
 			if (orgSettings.default_locale) setLocale(orgSettings.default_locale as Locale);
@@ -151,8 +128,52 @@
 		} catch (e) {
 			log.warn('Failed to run recurring entries on boot', e);
 		}
-		startInbox(); // Eingangsordner: reads itself, never blocks the shell
+		if (!isWeb()) startInbox(); // Eingangsordner: reads itself, never blocks the shell
 		void evaluateFirstRun();
+	}
+
+	let webAuthedBump = $state(0);
+
+	async function handleWebAuthenticated(): Promise<void> {
+		await loadSession();
+		webAuthedBump += 1;
+		await initWorkspace();
+		if (page.url.pathname === '/' || page.url.pathname === '/einstellungen/cloud') {
+			await goto(can('reports') ? '/uebersicht' : '/zeiterfassung', { replace: true });
+		}
+	}
+
+	onMount(async () => {
+		// Schema-version check first: a MigrationOutOfDate is a very specific
+		// recovery flow (OBS-3.b) that must not be muddled with the general
+		// boot_check diagnostics view. If the schema is OK or the check
+		// failed for a non-version reason, fall through to boot_check.
+		const result = await runSchemaVersionCheck();
+		if (!result.ok && result.error.kind === 'MigrationOutOfDate') {
+			migrationError = result.error;
+			bootChecked = true;
+			return;
+		}
+		// The cloud session token comes from the OS keyring (or web storage); pages call cloud()
+		// synchronously once bootChecked renders them.
+		await loadCloudToken();
+		await loadSession();
+		// Run boot_check FIRST (before any side-effectful schedulers) so we
+		// never start auto-backup against a broken environment (e.g. a
+		// read-only app-data dir would just fail silently).
+		await performBootCheck();
+		bootChecked = true;
+		if (bootStatus && hasBlockingFailure(bootStatus)) {
+			// Blocking failure: do not start side-effectful work, do not load
+			// org settings (the DB itself may be unreachable). The user fixes
+			// the issue and clicks "Erneut prüfen" which re-runs the flow via
+			// `performBootCheck`.
+			return;
+		}
+		// Hosted Web Mode without a cloud session: stop here and let WebAuthGate
+		// handle sign-in / signup before touching any DB or company APIs.
+		if (isWeb() && !cloud()) return;
+		await initWorkspace();
 	});
 
 	async function retry(): Promise<void> {
@@ -243,10 +264,11 @@
 	const ROLE_KEY = { admin: 'shell.roleAdmin', member: 'shell.roleMember', subcontractor: 'shell.roleSubcontractor' } as const;
 	const roleLabel = (role: keyof typeof ROLE_KEY) => t(ROLE_KEY[role]);
 	const company = $derived(session.company);
-	// cloud() reads localStorage (not reactive); session.me changes whenever
-	// the mode does, so it serves as the dependency.
+	// cloud() reads localStorage (not reactive); session.me and webAuthedBump
+	// change whenever the auth state does, so they serve as the dependencies.
 	const isCloud = $derived.by(() => {
 		void session.me;
+		void webAuthedBump;
 		return cloud() !== null;
 	});
 
@@ -270,7 +292,7 @@
 	// Same source as the dashboard banner: settings_s3.last_auto_backup_*,
 	// written by performBackup() for both scheduled and manual backups.
 	async function loadBackupStatus(): Promise<void> {
-		if (cloud()) return;
+		if (cloud() || isWeb()) return;
 		try {
 			const s3 = await getS3Settings(false);
 			const at = s3.last_auto_backup_at;
@@ -327,7 +349,7 @@
 	}
 	async function signOut() {
 		await logout();
-		location.href = '/einstellungen/cloud';
+		location.href = isWeb() ? '/' : '/einstellungen/cloud';
 	}
 
 	let clearingDemo = $state(false);
@@ -382,6 +404,10 @@
 {:else if hasBlockingFailure(bootStatus)}
 	<!-- Blocking failure: full-window diagnostics view, nav unreachable. -->
 	<BootDiagnostics status={bootStatus} onRetry={retry} />
+{:else if isWeb() && !isCloud}
+	<!-- Hosted Web Mode without an active Cloud session: full-page login / trial signup gate. -->
+	<Toaster />
+	<WebAuthGate onAuthenticated={handleWebAuthenticated} />
 {:else}
 	<div
 		class="flex h-screen overflow-hidden text-sm text-zinc-900 antialiased dark:text-zinc-100 {vibrant

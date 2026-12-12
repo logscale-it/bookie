@@ -51,6 +51,8 @@ function entryForIpc(entry: LogEntry): LogEntry {
 }
 
 function forwardToRust(entry: LogEntry): void {
+  // No Rust backend in hosted Web Mode.
+  if (typeof window !== "undefined" && !("__TAURI_INTERNALS__" in window)) return;
   // Fire-and-forget: never throw out of a logger call. Logging must not
   // perturb application control flow. We swallow both the dynamic-import
   // failure (non-Tauri context) and any backend error.

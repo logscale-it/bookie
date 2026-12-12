@@ -5,6 +5,7 @@
 	import { createLogger } from '$lib/logger';
 	import { t, tp } from '$lib/i18n';
 	import { getStorageItem } from '$lib/storage';
+	import { isWeb } from '$lib/platform';
 	import Dialog from './Dialog.svelte';
 
 	const log = createLogger('updater');
@@ -18,6 +19,7 @@
 	let loaded = $state(0);
 
 	onMount(async () => {
+		if (isWeb()) return;
 		// Offline / GitHub unreachable / dev build: stay silent.
 		try {
 			const found = await check();

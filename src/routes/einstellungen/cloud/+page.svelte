@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { refreshMe } from '$lib/session.svelte';
 	import { onMount } from 'svelte';
-	import { openUrl } from '@tauri-apps/plugin-opener';
+	import { isWeb, openExternal } from '$lib/platform';
 	import TextInput from '../../../common/TextInput.svelte';
 	import Security from './Security.svelte';
 	import ApiTokens from './ApiTokens.svelte';
@@ -73,7 +73,8 @@
 		const a = me.companies.find((c) => c.id === me?.activeCompanyId);
 		// Switching to the cloud moves the local data along: automatically into the first
 		// paid company this device administers (the button covers any further company).
-		if (a?.role === 'admin' && a.paid && !imported.length) await importLocal(a, true);
+		// Web Mode has no local SQLite file, so skip local import there.
+		if (!isWeb() && a?.role === 'admin' && a.paid && !imported.length) await importLocal(a, true);
 	};
 
 	async function run(fn: () => Promise<unknown>) {
@@ -135,13 +136,18 @@
 
 	const switchMode = (m: typeof mode) => ((mode = m), (notice = error = ''));
 
-	const signOut = () => run(async () => (await logout(), location.reload()));
+	const signOut = () =>
+		run(async () => {
+			await logout();
+			if (isWeb()) location.href = '/';
+			else location.reload();
+		});
 
 	const createCompany = () =>
 		run(async () => {
 			await api('/companies', 'POST', { name: companyName, terms });
 			me = await refreshMe();
-			if (active?.paid) await importLocal(active, true); // trial: move the local data in right away
+			if (!isWeb() && active?.paid) await importLocal(active, true); // trial: move the local data in right away
 		});
 	// Open invitations to this address (from /me): join without pasting the mail link.
 	const joinInvited = (id: number) =>
@@ -149,7 +155,7 @@
 			await api('/api/invitations/accept', 'POST', { id });
 			location.reload();
 		});
-	const legal = (path: string) => openUrl(`${url.replace(/\/+$/, '')}${path}`);
+	const legal = (path: string) => openExternal(`${url.replace(/\/+$/, '')}${path}`);
 	const trialEnd = (iso: string) => new Date(iso).toLocaleDateString(getLocaleFormatting());
 
 	// The server switches the session to the invited company: reload like a company switch.
@@ -173,7 +179,7 @@
 		});
 
 	const openBilling = (path: '/billing/checkout' | '/billing/portal') =>
-		run(async () => openUrl((await api<{ url: string }>(path, 'POST', {})).url));
+		run(async () => openExternal((await api<{ url: string }>(path, 'POST', {})).url));
 
 	// Local → cloud import, offered once per cloud company (admin, paid).
 	// shortcut: "already imported" is per device and reset on every sign-in, so a second device auto-imports into the next empty paid company; move it to the server if users run several devices.
@@ -503,7 +509,7 @@
 					{t('cloudSettings.refreshStatus')}
 				</button>
 			</div>
-			{#if active.role === 'admin' && active.paid && imported.includes(active.id)}
+			{#if !isWeb() && active.role === 'admin' && active.paid && imported.includes(active.id)}
 				<div class="space-y-2 border-t border-zinc-200 pt-4 dark:border-zinc-700">
 					<p class="text-sm text-zinc-500 dark:text-zinc-400">
 						{t('cloudSettings.receiptsNote')}
@@ -513,7 +519,7 @@
 					</button>
 				</div>
 			{/if}
-			{#if active.role === 'admin' && active.paid && !imported.includes(active.id)}
+			{#if !isWeb() && active.role === 'admin' && active.paid && !imported.includes(active.id)}
 				<div class="space-y-2 border-t border-zinc-200 pt-4 dark:border-zinc-700">
 					<h3 class="text-sm font-semibold">{t('cloudSettings.importTitle')}</h3>
 					<p class="text-sm text-zinc-500 dark:text-zinc-400">

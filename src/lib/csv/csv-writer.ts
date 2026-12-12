@@ -5,8 +5,7 @@
  * - UTF-8 with BOM for Excel compatibility
  */
 
-import { save } from "@tauri-apps/plugin-dialog";
-import { writeBinaryFile } from "$lib/fs";
+import { saveFileBytes } from "$lib/platform";
 import { encodeCp1252 } from "./datev-csv";
 
 const BOM = "\uFEFF";
@@ -38,30 +37,28 @@ export async function saveCsvFile(
   csvString: string,
   defaultFileName: string,
 ): Promise<boolean> {
-  const filePath = await save({
-    title: "CSV exportieren",
-    defaultPath: defaultFileName,
-    filters: [{ name: "CSV", extensions: ["csv"] }],
-  });
-  if (!filePath) return false;
-
-  await writeBinaryFile(filePath, new TextEncoder().encode(csvString));
-  return true;
+  const saved = await saveFileBytes(
+    defaultFileName,
+    new TextEncoder().encode(csvString),
+    {
+      title: "CSV exportieren",
+      mimeType: "text/csv;charset=utf-8",
+      filters: [{ name: "CSV", extensions: ["csv"] }],
+    },
+  );
+  return saved !== null;
 }
 
 export async function savePdfFile(
   pdfBytes: Uint8Array,
   defaultFileName: string,
 ): Promise<boolean> {
-  const filePath = await save({
+  const saved = await saveFileBytes(defaultFileName, pdfBytes, {
     title: "PDF exportieren",
-    defaultPath: defaultFileName,
+    mimeType: "application/pdf",
     filters: [{ name: "PDF", extensions: ["pdf"] }],
   });
-  if (!filePath) return false;
-
-  await writeBinaryFile(filePath, pdfBytes);
-  return true;
+  return saved !== null;
 }
 
 /** DATEV-Format requires ANSI (Windows-1252) without BOM — not UTF-8. */
@@ -69,15 +66,12 @@ export async function saveDatevFile(
   csvString: string,
   defaultFileName: string,
 ): Promise<boolean> {
-  const filePath = await save({
+  const saved = await saveFileBytes(defaultFileName, encodeCp1252(csvString), {
     title: "DATEV-Export speichern",
-    defaultPath: defaultFileName,
+    mimeType: "text/csv;charset=windows-1252",
     filters: [{ name: "CSV", extensions: ["csv"] }],
   });
-  if (!filePath) return false;
-
-  await writeBinaryFile(filePath, encodeCp1252(csvString));
-  return true;
+  return saved !== null;
 }
 
 /** Save the DATEV ZIP archive (EXTF CSV + Steuerberater companion PDF). */
@@ -85,13 +79,10 @@ export async function saveDatevZipFile(
   zipBytes: Uint8Array,
   defaultFileName: string,
 ): Promise<boolean> {
-  const filePath = await save({
+  const saved = await saveFileBytes(defaultFileName, zipBytes, {
     title: "DATEV-Export speichern",
-    defaultPath: defaultFileName,
+    mimeType: "application/zip",
     filters: [{ name: "ZIP", extensions: ["zip"] }],
   });
-  if (!filePath) return false;
-
-  await writeBinaryFile(filePath, zipBytes);
-  return true;
+  return saved !== null;
 }

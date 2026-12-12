@@ -78,3 +78,30 @@ test("unreadable keyring on boot: signed out, flagged, account kept for the logi
   expect(cloudLib.keyringError).toBe(true);
   expect(cloudLib.savedAccount()).toEqual({ url: "http://s", email: "e" });
 });
+
+test("web mode: persists token in localStorage without calling OS keyring", async () => {
+  const prevWindow = (globalThis as any).window;
+  (globalThis as any).window = {}; // no __TAURI_INTERNALS__ -> Web Mode
+  keyring.broken = true; // prove keyring is never touched in Web Mode
+  keyring.token = null;
+  store.clear();
+  try {
+    await login("http://web.test/", "web@clankbook.app", "pw");
+    expect(store.get("clankbook.web.token")).toBe("fresh");
+    expect(stored()).toEqual({ url: "http://web.test", email: "web@clankbook.app" });
+    expect(cloud()).toEqual({ url: "http://web.test", email: "web@clankbook.app", token: "fresh" });
+
+    // Simulate reload: clear in-memory token by signing out? No, reload keeps localStorage:
+    await loadCloudToken();
+    expect(cloud()).toEqual({ url: "http://web.test", email: "web@clankbook.app", token: "fresh" });
+
+    await logout();
+    expect(store.has("clankbook.web.token")).toBe(false);
+    expect(store.has("clankbook.cloud")).toBe(false);
+    expect(cloud()).toBeNull();
+  } finally {
+    keyring.broken = false;
+    if (prevWindow === undefined) delete (globalThis as any).window;
+    else (globalThis as any).window = prevWindow;
+  }
+});

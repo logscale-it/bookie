@@ -21,9 +21,8 @@
 	import { sendInvoiceMail, smtpConfig } from '$lib/mail';
 	import { generateInvoiceHtml, type InvoicePdfData } from '$lib/pdf/invoice-pdf';
 	import { generateInvoiceNumber as formatInvoiceNumber } from '$lib/invoice-number';
-	import { writeBinaryFile } from '$lib/fs';
 	import { messageForUnknown } from '$lib/shared/errors';
-	import { save } from '@tauri-apps/plugin-dialog';
+	import { saveFileBytes } from '$lib/platform';
 	import { t, tp, translations, translationsFor, LOCALE_LABELS, type Locale } from '$lib/i18n';
 	import { LEGAL_COUNTRIES, type LegalCountry } from '$lib/legal';
 	import { computeInvoiceTotals, lineTotal, toCents } from '$lib/shared/invoice-totals';
@@ -417,24 +416,24 @@
 		const structured = eInvoice?.format === format ? eInvoice : null;
 		if (kind === 'xml' && !structured) return;
 
-		const filePath = await save({
-			title: t(kind === 'xml' ? 'invoiceForm.downloadXml' : 'invoiceForm.savePdf'),
-			defaultPath: `Rechnung-${safeNumber}.${kind}`,
-			filters: [{ name: kind.toUpperCase(), extensions: [kind] }]
-		});
-		if (!filePath) return;
-
 		pdfLoading = true;
 		try {
+			let bytes: Uint8Array;
+			let warnings: EInvoiceIssue[] = [];
 			if (structured) {
 				const { createEInvoice } = await import('$lib/einvoice/export');
 				const file = await createEInvoice(data, structured.xml, format);
-				await writeBinaryFile(filePath, file.bytes);
-				if (file.warnings.length > 0) pdfSuccess = issueText(t('einvoice.warningsTitle'), file.warnings);
+				bytes = file.bytes;
+				warnings = file.warnings;
 			} else {
-				const pdfBytes = await (await import('$lib/pdf/invoice-pdf-writer')).createInvoicePdf(data);
-				await writeBinaryFile(filePath, pdfBytes);
+				bytes = await (await import('$lib/pdf/invoice-pdf-writer')).createInvoicePdf(data);
 			}
+			const saved = await saveFileBytes(`Rechnung-${safeNumber}.${kind}`, bytes, {
+				title: t(kind === 'xml' ? 'invoiceForm.downloadXml' : 'invoiceForm.savePdf'),
+				mimeType: kind === 'xml' ? 'application/xml' : 'application/pdf',
+				filters: [{ name: kind.toUpperCase(), extensions: [kind] }]
+			});
+			if (saved && warnings.length > 0) pdfSuccess = issueText(t('einvoice.warningsTitle'), warnings);
 		} catch (err) {
 			pdfError = `${t('invoiceForm.pdfError')}: ${messageForUnknown(err)}`;
 		} finally {

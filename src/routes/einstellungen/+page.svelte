@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { cloud } from '$lib/cloud';
+	import { isWeb } from '$lib/platform';
 	import { can } from '$lib/session.svelte';
 	import { t } from '$lib/i18n';
 
@@ -19,8 +20,12 @@
 					{ href: '/einstellungen/cloud', label: t('settingsHub.cloud'), hint: t('settingsHub.cloudHint') },
 					{ href: '/einstellungen/backup', label: t('settings.backup'), hint: t('settingsHub.backupHint') }
 				]),
-		{ href: '/einstellungen/diagnose', label: t('settings.diagnose'), hint: t('settingsHub.diagnoseHint') },
-		{ href: '/einstellungen/updates', label: t('settingsHub.updates'), hint: t('settingsHub.updatesHint') }
+		...(!isWeb()
+			? [
+					{ href: '/einstellungen/diagnose', label: t('settings.diagnose'), hint: t('settingsHub.diagnoseHint') },
+					{ href: '/einstellungen/updates', label: t('settingsHub.updates'), hint: t('settingsHub.updatesHint') }
+				]
+			: [])
 	];
 </script>
 

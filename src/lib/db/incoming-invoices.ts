@@ -1,5 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import { api, cloud, CloudError, resource } from "$lib/cloud";
+import { isWeb } from "$lib/platform";
 import { t, tp } from "$lib/i18n";
 import { getDb, safeFields } from "./connection";
 import type { IncomingInvoice } from "./types";
@@ -318,15 +319,25 @@ export const uploadReceipt = (id: number, file: File) =>
   attachReceipt(
     id,
     { content_type: file.type, size: file.size, file_name: file.name },
-    async (url, contentType) =>
+    async (url, contentType) => {
+      if (isWeb()) {
+        const res = await fetch(url, {
+          method: "PUT",
+          headers: { "Content-Type": contentType },
+          body: file,
+        });
+        if (!res.ok) throw new Error(`Upload failed: HTTP ${res.status}`);
+        return;
+      }
       // Raw-body IPC (see src/lib/fs.ts): bytes as the body, args in a header.
-      invoke("put_presigned_url", new Uint8Array(await file.arrayBuffer()), {
+      return invoke("put_presigned_url", new Uint8Array(await file.arrayBuffer()), {
         headers: {
           "x-clankbook-args": encodeURIComponent(
             JSON.stringify({ url, contentType }),
           ),
         },
-      }),
+      });
+    },
   );
 
 /** Cloud only: the receipt bytes via a short-lived presigned GET. */

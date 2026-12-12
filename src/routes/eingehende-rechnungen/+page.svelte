@@ -7,6 +7,7 @@
 	import { open, save } from '@tauri-apps/plugin-dialog';
 	import { invoke } from '@tauri-apps/api/core';
 	import { writeBinaryFile } from '$lib/fs';
+	import { saveFileBytes } from '$lib/platform';
 	import { messageFor, messageForUnknown, parseClankbookError } from '$lib/shared/errors';
 	import { aiConfig, extractInvoice, extractInvoiceCloud, type Extracted } from '$lib/ai';
 	import { can } from '$lib/session.svelte';
@@ -355,17 +356,20 @@
 		const fileInfo = await getIncomingInvoiceFile(id);
 		if (!fileInfo?.file_name) return;
 
-		const path = await save({ defaultPath: fileInfo.file_name });
-		if (!path) return;
-
 		if (cloud()) {
 			try {
-				await writeBinaryFile(path, await downloadReceipt(id));
+				const bytes = await downloadReceipt(id);
+				await saveFileBytes(fileInfo.file_name, bytes, {
+					mimeType: fileInfo.file_type || 'application/octet-stream'
+				});
 			} catch (err) {
 				uploadError = `${t('incomingInvoices.s3DownloadFailed')}: ${messageForUnknown(err)}`;
 			}
 			return;
 		}
+
+		const path = await save({ defaultPath: fileInfo.file_name });
+		if (!path) return;
 
 		// DAT-5.b: download path no longer falls through to a `file_data`
 		// BLOB. A row's PDF lives in exactly one place — S3 (`s3_key`) or

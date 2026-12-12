@@ -18,6 +18,7 @@
 // `BootDiagnostics.svelte`.
 
 import { invoke } from "@tauri-apps/api/core";
+import { isWeb } from "$lib/platform";
 
 /** Minimal local mirror of the Rust `ClankbookError` discriminant string set.
  *  `ClankbookError` is serialised with `#[serde(tag = "kind")]`, so `kind` is the
@@ -65,5 +66,12 @@ export function hasBlockingFailure(status: BootStatus): boolean {
 
 /** Tauri command bridge. Takes no arguments. */
 export async function runBootCheck(): Promise<BootStatus> {
+  if (isWeb()) {
+    return {
+      app_data: { kind: "Ok" },
+      keyring: { kind: "Skipped" },
+      schema: { kind: "Skipped" },
+    };
+  }
   return invoke<BootStatus>("boot_check");
 }

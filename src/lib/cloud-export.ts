@@ -1,6 +1,8 @@
 import { join } from "@tauri-apps/api/path";
 import { api } from "./cloud";
+import { createZipArchive, type ZipEntryInput } from "./csv/datev-zip";
 import { writeBinaryFile } from "./fs";
+import { saveFileBytes } from "./platform";
 
 type Row = Record<string, unknown>;
 type Export = Row & {
@@ -10,6 +12,9 @@ type Export = Row & {
     receipt_url?: string;
   })[];
 };
+
+const safeReceiptName = (id: number, fileName: string | null) =>
+  `beleg-${id}-${(fileName || "beleg").replace(/[\\/:*?"<>|]/g, "_")}`;
 
 /**
  * Saves the active cloud company's data (GET /api/export, JSON) and every
@@ -27,7 +32,7 @@ export async function saveCloudExport(dir: string): Promise<number> {
     }
     const res = await fetch(receipt_url);
     if (!res.ok) throw new Error(`Beleg ${r.id}: HTTP ${res.status}`);
-    const file = `beleg-${r.id}-${(r.file_name || "beleg").replace(/[\\/:*?"<>|]/g, "_")}`;
+    const file = safeReceiptName(r.id, r.file_name);
     await writeBinaryFile(
       await join(dir, file),
       new Uint8Array(await res.arrayBuffer()),
@@ -40,5 +45,39 @@ export async function saveCloudExport(dir: string): Promise<number> {
       JSON.stringify({ ...data, incoming_invoices: incoming }, null, 2),
     ),
   );
+  return incoming.filter((r) => "receipt_file" in r).length;
+}
+
+/**
+ * Web Mode equivalent: downloads the full cloud export (JSON + all receipt
+ * attachments) as a single PKZIP archive via the browser download API.
+ */
+export async function saveCloudExportWeb(): Promise<number> {
+  const data = await api<Export>("/api/export");
+  const incoming = [];
+  const entries: ZipEntryInput[] = [];
+  for (const { receipt_url, ...r } of data.incoming_invoices) {
+    if (!receipt_url) {
+      incoming.push(r);
+      continue;
+    }
+    const res = await fetch(receipt_url);
+    if (!res.ok) throw new Error(`Beleg ${r.id}: HTTP ${res.status}`);
+    const file = safeReceiptName(r.id, r.file_name);
+    entries.push({ name: file, data: new Uint8Array(await res.arrayBuffer()) });
+    incoming.push({ ...r, receipt_file: file });
+  }
+  entries.unshift({
+    name: "clankbook-export.json",
+    data: new TextEncoder().encode(
+      JSON.stringify({ ...data, incoming_invoices: incoming }, null, 2),
+    ),
+  });
+  const stamp = new Date().toISOString().slice(0, 10);
+  const zipBytes = createZipArchive(entries);
+  await saveFileBytes(`clankbook-export-${stamp}.zip`, zipBytes, {
+    mimeType: "application/zip",
+    filters: [{ name: "ZIP", extensions: ["zip"] }],
+  });
   return incoming.filter((r) => "receipt_file" in r).length;
 }

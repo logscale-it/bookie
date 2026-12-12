@@ -4,6 +4,7 @@
 	import { aiConfig, saveAiConfig, hasAiKey, setAiKey, PROVIDERS, type AiProvider } from '$lib/ai';
 	import { messageForUnknown } from '$lib/shared/errors';
 	import { cloud } from '$lib/cloud';
+	import { isWeb } from '$lib/platform';
 	import { t } from '$lib/i18n';
 
 	const saved = aiConfig();
@@ -19,6 +20,7 @@
 	const info = $derived(PROVIDERS[provider]);
 
 	onMount(async () => {
+		if (isWeb()) return;
 		try {
 			keyStored = await hasAiKey();
 		} catch (e) {
@@ -65,6 +67,14 @@
 </script>
 
 <section class="card space-y-4">
+	{#if isWeb()}
+		<div>
+			<h2 class="text-sm font-semibold uppercase tracking-wide text-zinc-500 dark:text-zinc-300">{t('aiSettings.title')}</h2>
+			<p class="mt-1 text-sm text-zinc-600 dark:text-zinc-300">
+				{t('webAuth.aiWebNotice')}
+			</p>
+		</div>
+	{:else}
 	<div>
 		<h2 class="text-sm font-semibold uppercase tracking-wide text-zinc-500 dark:text-zinc-300">{t('aiSettings.title')}</h2>
 		<p class="mt-1 text-sm text-zinc-600 dark:text-zinc-300">
@@ -126,4 +136,5 @@
 		{/if}
 	</div>
 	{#if feedback}<p class="text-sm">{feedback}</p>{/if}
+	{/if}
 </section>

@@ -18,6 +18,7 @@ import type { Customer } from "./db/types";
 import { readEInvoice } from "./einvoice";
 import { t, tp } from "./i18n";
 import { createLogger } from "./logger";
+import { isWeb } from "./platform";
 import { isSub, session } from "./session.svelte";
 import { messageFor, parseClankbookError } from "./shared/errors";
 import { getStorageItem, removeStorageItem } from "./storage";
@@ -138,8 +139,8 @@ export const inbox = $state({
   booked: 0,
 });
 
-/** The folder exists only where the AI capture does; subcontractors have no receipt routes. */
-export const inboxAvailable = () => !isSub() && (cloud() !== null || aiConfig() !== null);
+/** The folder exists only on desktop where local filesystem + AI capture exist; subcontractors have no receipt routes. */
+export const inboxAvailable = () => !isWeb() && !isSub() && (cloud() !== null || aiConfig() !== null);
 
 let stopped = false;
 /** Before a company switch: no pass may book into the next company. The app reloads right after; `false` when the switch failed. */
@@ -242,6 +243,7 @@ export function setInboxDir(dir: string | null): void {
 let timer: ReturnType<typeof setInterval> | undefined;
 /** Boot (root layout, once the session is loaded): one pass now, then every few minutes while the app is open. */
 export function startInbox(): void {
+  if (isWeb()) return;
   inbox.dir = savedDir();
   void runInbox();
   // ponytail: polling instead of a file watcher; a dropped receipt shows up within EVERY_MS or via "Jetzt einlesen".

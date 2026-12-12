@@ -9,9 +9,8 @@
 	import { listProjects } from '$lib/db/projects';
 	import { listTimesheetEntries } from '$lib/db/time-entries';
 	import type { Customer, Project, TimeEntry } from '$lib/db/types';
-	import { writeBinaryFile } from '$lib/fs';
 	import { messageForUnknown } from '$lib/shared/errors';
-	import { save } from '@tauri-apps/plugin-dialog';
+	import { saveFileBytes } from '$lib/platform';
 	import { cloud } from '$lib/cloud';
 	import { can, memberName, session } from '$lib/session.svelte';
 	import Avatar from '../../../common/Avatar.svelte';
@@ -180,13 +179,6 @@
 			...(selectedUserId === 'all' ? [] : [`${t('timeUi.staff')}: ${memberName(Number(selectedUserId))}`])
 		].join(' · ');
 
-		const filePath = await save({
-			title: t('timeUi.saveTimesheet'),
-			defaultPath: `Stundenzettel-${new Date().toISOString().slice(0, 10)}.pdf`,
-			filters: [{ name: 'PDF', extensions: ['pdf'] }]
-		});
-		if (!filePath) return;
-
 		pdfLoading = true;
 		try {
 			const pdfBytes = await (await import('$lib/pdf/timesheet-pdf-writer')).createTimesheetPdf({
@@ -205,7 +197,11 @@
 					}))
 				}))
 			});
-			await writeBinaryFile(filePath, pdfBytes);
+			await saveFileBytes(`Stundenzettel-${new Date().toISOString().slice(0, 10)}.pdf`, pdfBytes, {
+				title: t('timeUi.saveTimesheet'),
+				mimeType: 'application/pdf',
+				filters: [{ name: 'PDF', extensions: ['pdf'] }]
+			});
 		} catch (err) {
 			pdfError = tp('timeUi.pdfExportFailed', { error: messageForUnknown(err) });
 		} finally {

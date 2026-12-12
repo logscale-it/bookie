@@ -12,9 +12,11 @@ import { net } from "$lib/net.svelte";
 import { toasts } from "$lib/ui/toasts.svelte";
 import { t } from "$lib/i18n";
 import { getStorageItem, removeStorageItem } from "$lib/storage";
+import { isWeb } from "$lib/platform";
 
 const KEY = "clankbook.cloud";
 const LEGACY_KEY = "bookie.cloud";
+const WEB_TOKEN_KEY = "clankbook.web.token";
 
 export type CloudSession = { url: string; token: string; email: string };
 
@@ -31,11 +33,20 @@ export function savedAccount(): { url: string; email: string } | null {
   }
 }
 
+function readWebToken(): string | null {
+  try {
+    return localStorage.getItem(WEB_TOKEN_KEY);
+  } catch {
+    return null;
+  }
+}
+
 export function cloud(): CloudSession | null {
   try {
     const s = JSON.parse(getStorageItem(KEY, LEGACY_KEY) ?? "null");
     // s.token: a session from before the keyring move (loadCloudToken moves it), or tests.
-    const t = token ?? s?.token;
+    // In Web Mode, the token is persisted in localStorage under WEB_TOKEN_KEY.
+    const t = token ?? s?.token ?? (isWeb() ? readWebToken() : null);
     return s && t ? { url: s.url, email: s.email, token: t } : null;
   } catch {
     return null; // no localStorage (tests) = local mode
@@ -44,8 +55,19 @@ export function cloud(): CloudSession | null {
 
 // Keyring unavailable (e.g. no Secret Service on Linux): the token stays in
 // memory only, so the session lasts until the app closes.
+// In Web Mode (no OS keyring), persist the bearer token in localStorage so
+// browser reloads stay signed in cleanly.
 async function storeToken(t: string | null): Promise<boolean> {
   token = t;
+  if (isWeb()) {
+    try {
+      if (t === null) localStorage.removeItem(WEB_TOKEN_KEY);
+      else localStorage.setItem(WEB_TOKEN_KEY, t);
+      return true;
+    } catch {
+      return false;
+    }
+  }
   try {
     await invoke("set_cloud_token", { token: t });
     return true;
@@ -55,7 +77,7 @@ async function storeToken(t: string | null): Promise<boolean> {
   }
 }
 
-/** Boot: loads the session token from the OS keyring; moves a legacy localStorage token there. */
+/** Boot: loads the session token from the OS keyring (or web storage in browser); moves a legacy localStorage token there. */
 export async function loadCloudToken(): Promise<void> {
   let s: { url: string; email: string; token?: string } | null;
   try {
@@ -64,6 +86,15 @@ export async function loadCloudToken(): Promise<void> {
     return;
   }
   if (!s) return;
+  if (isWeb()) {
+    if (s.token) {
+      if (await storeToken(s.token))
+        localStorage.setItem(KEY, JSON.stringify({ url: s.url, email: s.email }));
+      return;
+    }
+    token = readWebToken();
+    return;
+  }
   if (s.token) {
     // Strip it from localStorage only once the keyring holds it.
     if (await storeToken(s.token))

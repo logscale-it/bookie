@@ -6,7 +6,8 @@
 	import { performBackup } from '$lib/s3/auto-backup';
 	import { t, tp } from '$lib/i18n';
 	import { cloud } from '$lib/cloud';
-	import { saveCloudExport } from '$lib/cloud-export';
+	import { saveCloudExport, saveCloudExportWeb } from '$lib/cloud-export';
+	import { isWeb } from '$lib/platform';
 	import Dialog from '../../../common/Dialog.svelte';
 	import SectionHead from '../SectionHead.svelte';
 
@@ -35,6 +36,19 @@
 
 	async function handleCloudExport() {
 		cloudExportFeedback = '';
+		if (isWeb()) {
+			cloudExportLoading = true;
+			try {
+				const n = await saveCloudExportWeb();
+				cloudExportFeedback = t('settings.cloudExported').replace('{n}', String(n));
+				cloudExportFailed = false;
+			} catch (e) {
+				cloudExportFeedback = `${t('common.error')}: ${e instanceof Error ? e.message : e}`;
+				cloudExportFailed = true;
+			}
+			cloudExportLoading = false;
+			return;
+		}
 		const dir = await open({ directory: true });
 		if (typeof dir !== 'string') return;
 		cloudExportLoading = true;

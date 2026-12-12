@@ -21,6 +21,7 @@
 import { invoke } from "@tauri-apps/api/core";
 
 import { getDb } from "$lib/db/connection";
+import { isWeb } from "$lib/platform";
 
 /**
  * Narrow shape of the `MigrationOutOfDate` rejection. Matches the Rust
@@ -106,6 +107,9 @@ function describeUnknown(err: unknown): string {
  * dialog on `MigrationOutOfDate` and let everything else through.
  */
 export async function runSchemaVersionCheck(): Promise<SchemaCheckResult> {
+  // Hosted Web Mode has no local SQLite file or Tauri backend.
+  if (isWeb()) return { ok: true };
+
   // Step 1: trigger migrations. If the plugin itself fails (e.g. corrupt
   // file), surface that as an unknown so the layout can decide whether to
   // still show the dialog. We keep it generous because the dialog's two

@@ -1675,4 +1675,30 @@ export default {
     nudgeBackupCloud: "Try EU cloud backup (14 days free)",
     nudgeBackupS3: "Configure own S3",
   },
+  webAuth: {
+    eyebrow: "Clankbook Cloud · Web App",
+    titleLogin: "Sign in to Clankbook",
+    titleSignup: "Start 14-day free trial",
+    titleForgot: "Reset your password",
+    subtitleLogin:
+      "Sign in with your Clankbook Cloud account — invoices, receipts, time tracking, and team right in your browser.",
+    subtitleSignup:
+      "Full features, no credit card required. The trial ends automatically.",
+    subtitleForgot:
+      "Enter your email address and we'll send you a password reset link.",
+    tabLogin: "Sign in",
+    tabSignup: "Start 14-day free trial",
+    desktopPrompt: "Prefer 100% offline & free (€0)?",
+    desktopLink: "Download Desktop App for macOS & Windows →",
+    forgotLink: "Forgot password?",
+    backToLogin: "Back to sign in",
+    serverLabel: "Server",
+    languageToggle: "Switch language",
+    updatesNotice:
+      "You are using the hosted Clankbook Web App — it is always automatically up to date.",
+    diagnoseNotice:
+      "Local diagnostic logs are only available in the Clankbook Desktop App. In the Web App, check your browser console for technical details.",
+    aiWebNotice:
+      "In the Clankbook Web App, AI receipt extraction and the assistant run directly via Clankbook Cloud — no API key of your own required.",
+  },
 } as const;

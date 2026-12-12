@@ -6,6 +6,7 @@ import {
 import { backupDbToS3 } from "$lib/s3/client";
 import { cloud } from "$lib/cloud";
 import { createLogger } from "$lib/logger";
+import { isWeb } from "$lib/platform";
 
 const log = createLogger("auto-backup");
 const INTERVAL_MS = 24 * 60 * 60 * 1000;
@@ -13,7 +14,7 @@ const CHECK_INTERVAL_MS = 5 * 60 * 1000;
 let timerId: ReturnType<typeof setInterval> | null = null;
 
 export function startAutoBackupScheduler(): void {
-  if (timerId) return;
+  if (isWeb() || timerId) return;
   checkAndBackup();
   timerId = setInterval(checkAndBackup, CHECK_INTERVAL_MS);
 }

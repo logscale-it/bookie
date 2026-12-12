@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { invoke } from '@tauri-apps/api/core';
 	import { onMount } from 'svelte';
+	import { isWeb } from '$lib/platform';
 	import { t } from '$lib/i18n';
 	import SectionHead from '../SectionHead.svelte';
 	import EmptyState from '../../../common/EmptyState.svelte';
@@ -70,11 +71,14 @@
 	}
 
 	onMount(() => {
-		void refresh();
+		if (!isWeb()) void refresh();
 	});
 </script>
 
 <section class="card space-y-4 p-5">
+	{#if isWeb()}
+		<SectionHead eyebrow="Support" title={t('settings.diagnoseTitle')} desc={t('webAuth.diagnoseNotice')} />
+	{:else}
 	<div class="flex flex-wrap items-start justify-between gap-4">
 		<SectionHead eyebrow="Support" title={t('settings.diagnoseTitle')} desc={t('settings.diagnoseDesc')} />
 		<button type="button" onclick={refresh} disabled={loading} class="btn-secondary">
@@ -114,5 +118,6 @@
 				</li>
 			{/each}
 		</ul>
+	{/if}
 	{/if}
 </section>

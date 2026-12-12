@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { openUrl } from '@tauri-apps/plugin-opener';
+	import { openExternal } from '$lib/platform';
 	import Dialog from './Dialog.svelte';
 	import { api } from '$lib/cloud';
 	import { onboarding } from '$lib/onboarding.svelte';
@@ -46,7 +46,7 @@
 				interval: plan === 'solo' ? interval : 'month'
 			});
 			onboarding.closeUpgradeModal();
-			await openUrl(res.url);
+			await openExternal(res.url);
 		} catch (e) {
 			toasts.error(messageForUnknown(e));
 		} finally {

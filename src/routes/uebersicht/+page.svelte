@@ -20,6 +20,7 @@
 	import { t, tp, translations } from '$lib/i18n';
 	import { publishContext } from '$lib/chat/context.svelte';
 	import { cloud } from '$lib/cloud';
+	import { isWeb } from '$lib/platform';
 	import { can, initials, session } from '$lib/session.svelte';
 	import ActivityFeed from '../../common/ActivityFeed.svelte';
 	import OnboardingChecklist from '../../common/OnboardingChecklist.svelte';
@@ -326,6 +327,7 @@
 	}
 
 	async function loadBackupStatus(): Promise<void> {
+		if (cloud() || isWeb()) return;
 		try {
 			const s3 = await getS3Settings(false);
 			s3BackupEnabled = Boolean(s3.enabled);

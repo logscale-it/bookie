@@ -3,6 +3,7 @@
 	import { page } from '$app/state';
 	import { t } from '$lib/i18n';
 	import { cloud } from '$lib/cloud';
+	import { isWeb } from '$lib/platform';
 	import { can } from '$lib/session.svelte';
 	import EmptyState from '../../common/EmptyState.svelte';
 
@@ -25,8 +26,12 @@
 			// Invoice mails over the user's own SMTP server; in cloud mode clankbook-server sends them.
 			{ get label() { return t('settings.email'); }, href: '/einstellungen/email' }
 		]),
-		{ get label() { return t('settings.ai'); }, href: '/einstellungen/ki' },
-		{ get label() { return t('settings.diagnose'); }, href: '/einstellungen/diagnose' },
+		...(!isWeb()
+			? [
+					{ get label() { return t('settings.ai'); }, href: '/einstellungen/ki' },
+					{ get label() { return t('settings.diagnose'); }, href: '/einstellungen/diagnose' }
+				]
+			: []),
 		{ get label() { return cloud() ? t('settingsHub.account') : t('settingsHub.cloud'); }, href: '/einstellungen/cloud' },
 		...(cloud() ? [{ get label() { return t('settingsHub.team'); }, href: '/einstellungen/team' }] : [])
 	];

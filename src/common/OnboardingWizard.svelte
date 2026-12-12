@@ -2,7 +2,7 @@
 	import { goto } from '$app/navigation';
 	import { fade, fly } from 'svelte/transition';
 	import { cubicOut } from 'svelte/easing';
-	import { openUrl } from '@tauri-apps/plugin-opener';
+	import { isWeb, openExternal } from '$lib/platform';
 	import { createCompany, listCompanies, updateCompany } from '$lib/db/companies';
 	import {
 		getInvoiceSettings,
@@ -24,7 +24,7 @@
 	const LEGACY_IMPORTED = 'bookie.cloud.imported';
 
 	type Step = 'mode' | 'cloud' | 'company' | 'firstAction';
-	let step = $state<Step>('mode');
+	let step = $state<Step>(isWeb() ? 'company' : 'mode');
 	let busy = $state(false);
 	let error = $state('');
 
@@ -223,7 +223,7 @@
 		}
 	}
 
-	const openLegal = (path: string) => openUrl(`${cloudUrl.replace(/\/+$/, '')}${path}`);
+	const openLegal = (path: string) => openExternal(`${cloudUrl.replace(/\/+$/, '')}${path}`);
 </script>
 
 <svelte:window onfocus={checkVerifiedOnFocus} />
@@ -579,9 +579,13 @@
 					{/if}
 
 					<div class="flex items-center justify-between pt-2">
-						<button type="button" class="btn-secondary" onclick={() => (step = 'mode')}>
-							{t('onboarding.back')}
-						</button>
+						{#if !isWeb()}
+							<button type="button" class="btn-secondary" onclick={() => (step = 'mode')}>
+								{t('onboarding.back')}
+							</button>
+						{:else}
+							<span></span>
+						{/if}
 						<button type="submit" class="btn-primary" disabled={busy || !companyName.trim()} data-testid="onboarding-company-next">
 							{busy ? t('common.saving') : t('onboarding.next')}
 						</button>
