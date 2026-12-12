@@ -22,6 +22,10 @@
 	import { cloud } from '$lib/cloud';
 	import { can, initials, session } from '$lib/session.svelte';
 	import ActivityFeed from '../../common/ActivityFeed.svelte';
+	import OnboardingChecklist from '../../common/OnboardingChecklist.svelte';
+	import ContextualCloudNudge from '../../common/ContextualCloudNudge.svelte';
+	import { listAllInvoices } from '$lib/db/invoices';
+	import { loadActivationStatus, onboarding, type ActivationStatus } from '$lib/onboarding.svelte';
 	import { pendingApprovals, approveMonth, unapproveMonth, type PendingRow } from '$lib/team';
 
 	let loading = $state(true);
@@ -30,9 +34,12 @@
 	let revenue = $state<PeriodRow[]>([]);
 	let costs = $state<PeriodRow[]>([]);
 	let backupFailed = $state(false);
+	let s3BackupEnabled = $state(false);
+	let localInvoiceCount = $state(0);
 	let backupFailedAt = $state<string | null>(null);
 	let backupFailureReason = $state<string | null>(null);
 	let actions = $state<ActionItems | null>(null);
+	let activation = $state<ActivationStatus | null>(null);
 
 	// Next statutory tax deadline. UStVA (VAT pre-return) is due on the 10th of
 	// the following month; the EÜR / income-tax return on 31 July. We surface
@@ -140,6 +147,14 @@
 	);
 	// Figures glide to their new value on year/period change.
 	const shown = Tween.of(() => totals, { duration: 600, easing: cubicOut });
+	const isFreshWorkspace = $derived(
+		!loading &&
+			!hasActions &&
+			totals.revenue === 0 &&
+			totals.costs === 0 &&
+			activation !== null &&
+			!activation.hasAnyData
+	);
 
 	const eyebrow = 'text-[11px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400';
 	const tone = {
@@ -259,6 +274,10 @@
 	onMount(async () => {
 		// Best effort: a failing cockpit must not take the backup status (or the page) with it.
 		actions = await getActionItems(await getCompanyId()).catch(() => null);
+		activation = await loadActivationStatus().catch(() => null);
+		if (!cloud()) {
+			localInvoiceCount = (await listAllInvoices({ limit: 1, offset: 0 }).catch(() => ({ totalCount: 0 }))).totalCount;
+		}
 		await loadBackupStatus();
 	});
 
@@ -309,6 +328,7 @@
 	async function loadBackupStatus(): Promise<void> {
 		try {
 			const s3 = await getS3Settings(false);
+			s3BackupEnabled = Boolean(s3.enabled);
 			if (
 				s3.enabled &&
 				s3.auto_backup_enabled &&
@@ -592,6 +612,28 @@
 		</section>
 	{/if}
 
+	{#if activation && !onboarding.checklistDismissed && activation.completedCount < activation.totalCount}
+		<OnboardingChecklist
+			status={activation}
+			onSeeded={async () => {
+				activation = await loadActivationStatus().catch(() => activation);
+			}}
+		/>
+	{/if}
+
+	{#if !cloud() && !s3BackupEnabled && localInvoiceCount >= 3 && !onboarding.backupNudgeDismissed}
+		<ContextualCloudNudge
+			title={tp('conversion.nudgeBackupTitle', { count: localInvoiceCount })}
+			desc={t('conversion.nudgeBackupDesc')}
+			primaryLabel={t('conversion.nudgeBackupCloud')}
+			primaryHref="/einstellungen/cloud?neu=1"
+			secondaryLabel={t('conversion.nudgeBackupS3')}
+			secondaryHref="/einstellungen/s3"
+			onDismiss={() => onboarding.dismissBackupNudge()}
+			testId="nudge-local-backup"
+		/>
+	{/if}
+
 	<!-- Cockpit: actionable to-dos that need attention -->
 	{#if actions}
 		<section class="card space-y-4 @container" data-testid="dashboard-cockpit">
@@ -644,6 +686,19 @@
 						{/if}
 					</ul>
 				{/if}
+			{:else if isFreshWorkspace}
+				<div class="flex flex-col gap-3 rounded-xl bg-zinc-50 p-4 text-sm ring-1 ring-zinc-900/5 sm:flex-row sm:items-center sm:justify-between dark:bg-zinc-800/40 dark:ring-white/10">
+					<div class="space-y-0.5">
+						<p class="font-medium text-zinc-900 dark:text-zinc-100">{t('onboarding.emptyCockpitTitle')}</p>
+						<p class="text-xs text-zinc-500 dark:text-zinc-400">{t('onboarding.emptyCockpitHint')}</p>
+					</div>
+					<div class="flex flex-wrap gap-2">
+						{#if can('invoices', 'edit')}
+							<a href="/rechnungen/neu" class="btn-primary text-xs">{t('onboarding.checkInvoiceCta')}</a>
+						{/if}
+						<a href="/eingehende-rechnungen" class="btn-secondary text-xs">{t('onboarding.checkReceiptCta')}</a>
+					</div>
+				</div>
 			{:else}
 				<div class="flex items-center gap-3 rounded-xl bg-emerald-50/70 p-4 text-sm text-emerald-700 ring-1 ring-emerald-600/15 dark:bg-emerald-500/10 dark:text-emerald-300 dark:ring-emerald-400/20">
 					<svg class="h-5 w-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
@@ -664,6 +719,7 @@
 			<div class="skeleton h-[220px] w-full rounded-xl"></div>
 		</div>
 	{:else}
+		{#if !isFreshWorkspace}
 		<!-- Gewinn & Verlust -->
 		<div class="card space-y-5">
 			<h2 class="text-lg font-semibold tracking-tight">{t('overview.profitLoss')}</h2>
@@ -711,6 +767,7 @@
 				</div>
 			{/if}
 		</div>
+		{/if}
 
 		<!-- Exporte -->
 		<div class="card space-y-4">

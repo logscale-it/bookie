@@ -5,6 +5,9 @@
 	import TextInput from '../../../common/TextInput.svelte';
 	import Security from './Security.svelte';
 	import ApiTokens from './ApiTokens.svelte';
+	import ClankerIcon from './ClankerIcon.svelte';
+	import { CLANKERS, MCP_DOWNLOAD_CMD } from '$lib/clankers';
+	import { onboarding } from '$lib/onboarding.svelte';
 	import { api, cloud, CloudError, keyringError, login, logout, publicApi, savedAccount, type Me } from '$lib/cloud';
 	import { messageForUnknown } from '$lib/shared/errors';
 	import { acceptInvitation } from '$lib/team';
@@ -32,7 +35,8 @@
 	let email = $state(saved?.email ?? '');
 	let name = $state('');
 	let password = $state('');
-	let password2 = $state('');
+	let showPassword = $state(false);
+	let localCmdCopied = $state(false);
 	let notice = $state('');
 	let code = $state('');
 	let needsCode = $state(false);
@@ -46,6 +50,18 @@
 	);
 
 	const active = $derived(me?.companies.find((c) => c.id === me?.activeCompanyId));
+	const pwCharsLeft = $derived(Math.max(0, 12 - password.length));
+
+	async function copyLocalMcpCmd() {
+		try {
+			await navigator.clipboard.writeText(MCP_DOWNLOAD_CMD);
+			localCmdCopied = true;
+			onboarding.markMcpConfigured();
+			setTimeout(() => (localCmdCopied = false), 1800);
+		} catch {
+			// clipboard unavailable
+		}
+	}
 
 	onMount(async () => {
 		if (!session && new URLSearchParams(location.search).has('neu')) mode = 'register'; // not at prerender
@@ -96,7 +112,6 @@
 				password,
 				...(companyName.trim() ? { company: companyName.trim(), terms } : {})
 			});
-			password2 = '';
 			mode = 'verify';
 			notice = '';
 		});
@@ -258,6 +273,43 @@
 	<p class="text-sm text-zinc-500 dark:text-zinc-400">
 		{t('cloudSettings.intro')}
 	</p>
+	{#if !session}
+		<div
+			class="space-y-3 rounded-xl bg-zinc-900/[0.025] p-3.5 ring-1 ring-zinc-900/5 dark:bg-white/[0.03] dark:ring-white/10"
+		>
+			<div class="flex flex-wrap items-center justify-between gap-2">
+				<span class="text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+					{t('onboarding.localClankerTitle')}
+				</span>
+				<span class="badge badge-blue">{t('apiTokens.toolsBadge')}</span>
+			</div>
+			<p class="text-xs leading-relaxed text-zinc-600 dark:text-zinc-300">
+				{t('onboarding.localClankerDesc')}
+			</p>
+			<div class="flex flex-wrap gap-1.5">
+				{#each CLANKERS as clanker (clanker.id)}
+					<span
+						class="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200/80 bg-white px-2 py-1 text-xs font-medium text-zinc-700 shadow-2xs dark:border-zinc-700/70 dark:bg-zinc-900/60 dark:text-zinc-200"
+					>
+						<span class="flex h-4 w-4 items-center justify-center rounded {clanker.accent.iconBg}">
+							<ClankerIcon id={clanker.id} class="h-3 w-3" />
+						</span>
+						{clanker.name}
+					</span>
+				{/each}
+			</div>
+			<div class="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-zinc-950 px-3 py-2 font-mono text-[11px] text-zinc-200">
+				<code class="min-w-0 flex-1 truncate select-all">{MCP_DOWNLOAD_CMD}</code>
+				<button
+					type="button"
+					onclick={copyLocalMcpCmd}
+					class="shrink-0 rounded bg-white/10 px-2 py-0.5 font-sans text-[11px] font-medium text-zinc-100 transition hover:bg-white/20"
+				>
+					{localCmdCopied ? t('onboarding.localClankerCopied') : t('onboarding.localClankerCopy')}
+				</button>
+			</div>
+		</div>
+	{/if}
 
 	{#if !session && mode === 'verify'}
 		<div class="space-y-3">
@@ -283,17 +335,34 @@
 			{/if}
 			<TextInput bind:value={email} label={t('cloudSettings.email')} type="email" />
 			{#if mode !== 'forgot'}
-				<TextInput
-					bind:value={password}
-					label={mode === 'register' ? t('cloudSettings.passwordMin') : t('security.password')}
-					type="password"
-				/>
-			{/if}
-			{#if mode === 'register'}
-				<TextInput bind:value={password2} label={t('cloudSettings.passwordRepeat')} type="password" />
-				{#if password2 && password2 !== password}
-					<p class="text-sm text-red-600 md:col-span-2">{t('cloudSettings.passwordMismatch')}</p>
-				{/if}
+				<div class="flex flex-col gap-1">
+					<label class="label" for="cloud-password">
+						{mode === 'register' ? t('cloudSettings.passwordMin') : t('security.password')}
+					</label>
+					<div class="relative">
+						<input
+							id="cloud-password"
+							type={showPassword ? 'text' : 'password'}
+							class="input-base input-valid w-full pr-10"
+							bind:value={password}
+						/>
+						<button
+							type="button"
+							onclick={() => (showPassword = !showPassword)}
+							aria-label={showPassword ? t('onboarding.passwordHide') : t('onboarding.passwordShow')}
+							class="absolute right-2 top-1/2 -translate-y-1/2 rounded px-1.5 py-0.5 text-xs text-zinc-500 hover:text-zinc-800 dark:text-zinc-400 dark:hover:text-zinc-100"
+						>
+							{showPassword ? '●' : '👁'}
+						</button>
+					</div>
+					{#if mode === 'register'}
+						<p class="text-xs {pwCharsLeft === 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-zinc-500 dark:text-zinc-400'}">
+							{pwCharsLeft === 0
+								? tp('onboarding.passwordCharsOk', { count: password.length })
+								: tp('onboarding.passwordCharsMore', { left: pwCharsLeft })}
+						</p>
+					{/if}
+				</div>
 			{/if}
 			{#if mode === 'login' && needsCode}
 				<TextInput bind:value={code} label={t('security.codeOrRecovery')} />
@@ -333,7 +402,6 @@
 						!email ||
 						!name.trim() ||
 						password.length < 12 ||
-						password !== password2 ||
 						(!!companyName.trim() && !terms)}
 				>
 					{t('cloudSettings.register')}
@@ -424,7 +492,7 @@
 					{:else}
 						<button
 							class="btn-primary"
-							onclick={() => openBilling('/billing/checkout')}
+							onclick={() => onboarding.openUpgradeModal()}
 							disabled={busy}
 						>
 							{t('cloudSettings.subscribe')}

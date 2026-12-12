@@ -39,6 +39,8 @@
 	import type { EInvoice } from '$lib/einvoice';
 	import SkeletonRows from '../../common/SkeletonRows.svelte';
 	import EmptyState from '../../common/EmptyState.svelte';
+	import ContextualCloudNudge from '../../common/ContextualCloudNudge.svelte';
+	import { onboarding } from '$lib/onboarding.svelte';
 	import { deferDelete } from '$lib/ui/undo';
 	import { isPlainKey } from '$lib/ui/shortcut';
 
@@ -487,6 +489,19 @@
 			</div>
 			{#if aiStatus}
 				<p class="text-sm text-zinc-600 md:col-span-2 dark:text-zinc-300">{aiStatus}</p>
+			{:else if !cloud() && !aiAvailable && !onboarding.aiNudgeDismissed}
+				<div class="md:col-span-2">
+					<ContextualCloudNudge
+						title={t('conversion.nudgeAiTitle')}
+						desc={t('conversion.nudgeAiDesc')}
+						primaryLabel={t('conversion.nudgeAiPrimary')}
+						primaryHref="/einstellungen/cloud?neu=1"
+						secondaryLabel={t('conversion.nudgeAiSecondary')}
+						secondaryHref="/einstellungen/ki"
+						onDismiss={() => onboarding.dismissAiNudge()}
+						testId="nudge-local-ai"
+					/>
+				</div>
 			{/if}
 			<div class="md:col-span-2">
 				<TextInput bind:value={form.notes} label={t('common.notes')} placeholder={t('incomingInvoices.optionalNotes')} />

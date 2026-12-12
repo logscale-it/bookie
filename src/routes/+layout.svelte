@@ -38,6 +38,11 @@
 	import Presence from '../common/Presence.svelte';
 	import { presence } from '$lib/presence.svelte';
 	import TimerWidget from '../common/TimerWidget.svelte';
+	import OnboardingWizard from '../common/OnboardingWizard.svelte';
+	import TrialBanner from '../common/TrialBanner.svelte';
+	import UpgradeModal from '../common/UpgradeModal.svelte';
+	import { evaluateFirstRun, onboarding } from '$lib/onboarding.svelte';
+	import { clearDemoWorkspace } from '$lib/demo-data';
 
 	let { children }: { children: Snippet } = $props();
 
@@ -147,6 +152,7 @@
 			log.warn('Failed to run recurring entries on boot', e);
 		}
 		startInbox(); // Eingangsordner: reads itself, never blocks the shell
+		void evaluateFirstRun();
 	});
 
 	async function retry(): Promise<void> {
@@ -323,6 +329,26 @@
 		await logout();
 		location.href = '/einstellungen/cloud';
 	}
+
+	let clearingDemo = $state(false);
+	async function handleClearDemo() {
+		clearingDemo = true;
+		try {
+			const res = await clearDemoWorkspace();
+			toasts.success(res.keptIssuedInvoice ? t('onboarding.demoKeptIssued') : t('onboarding.demoRemoved'));
+			presence.reload += 1;
+		} catch (e) {
+			toasts.error(e instanceof Error ? e.message : String(e));
+		} finally {
+			clearingDemo = false;
+		}
+	}
+
+	const showWizard = $derived(
+		shellReady &&
+			onboarding.wizardOpen &&
+			(page.url.pathname === '/' || page.url.pathname === '/uebersicht')
+	);
 </script>
 
 <!-- The org switcher / user menu are <details>: close them on outside click or Esc. -->
@@ -485,7 +511,19 @@
 					</a>
 				{/if}
 
+				{#if !isCloud}
+					<a
+						href="/einstellungen/cloud"
+						class="flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs text-zinc-500 transition-colors duration-200 hover:bg-zinc-900/[0.04] hover:text-zinc-700 dark:text-zinc-400 dark:hover:bg-white/[0.06] dark:hover:text-zinc-200"
+						data-testid="sidebar-clanker-link"
+					>
+						<svg class="h-4 w-4 shrink-0 text-accent-600 dark:text-accent-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15a4.5 4.5 0 004.5 4.5H18a3.75 3.75 0 001.332-7.257 3 3 0 00-3.758-3.848 5.25 5.25 0 00-10.233 2.33A4.502 4.502 0 002.25 15z" /></svg>
+						<span class="truncate">{t('onboarding.sidebarClankerCta')}</span>
+					</a>
+				{/if}
+
 				{#if company && session.me}
+					<TrialBanner variant="sidebar" />
 					<!-- Cloud: who is signed in, with account and team shortcuts. -->
 					<details class="relative" data-testid="user-menu">
 						<summary
@@ -538,6 +576,25 @@
 			<div class="p-4 md:p-6">
 				<!-- Cloud: who else is online; collapses when alone or local. -->
 				<Presence />
+				<TrialBanner variant="topbar" />
+				{#if onboarding.demoActive}
+					<div
+						class="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-accent-50/80 px-3.5 py-2.5 text-xs text-accent-900 ring-1 ring-accent-600/15 dark:bg-accent-950/40 dark:text-accent-100 dark:ring-accent-400/25"
+						role="status"
+						data-testid="demo-mode-banner"
+					>
+						<span>{t('onboarding.demoBannerText')}</span>
+						<button
+							type="button"
+							class="btn-secondary shrink-0 px-2.5 py-1 text-xs"
+							disabled={clearingDemo}
+							onclick={handleClearDemo}
+							data-testid="demo-mode-remove"
+						>
+							{t('onboarding.demoBannerRemove')}
+						</button>
+					</div>
+				{/if}
 				{#if company && !company.paid}
 					<div
 						class="mb-4 rounded-xl bg-amber-50 p-3 text-xs text-amber-900 ring-1 ring-amber-600/15 dark:bg-amber-900/20 dark:text-amber-100 dark:ring-amber-400/20"
@@ -564,6 +621,12 @@
 		</main>
 
 		<ChatPanel />
+		{#if isCloud}
+			<UpgradeModal />
+		{/if}
+		{#if showWizard}
+			<OnboardingWizard />
+		{/if}
 
 		<!-- Mobile bottom navigation: frosted, fixed over content. -->
 		<nav

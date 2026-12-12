@@ -3,7 +3,10 @@
 	import DateInput from './DateInput.svelte';
 	import Select from './Select.svelte';
 	import Dialog from './Dialog.svelte';
-	import { listCompanies } from '$lib/db/companies';
+	import QuickCustomerModal from './QuickCustomerModal.svelte';
+	import CompanyQuickSetupBanner from './CompanyQuickSetupBanner.svelte';
+	import ContextualCloudNudge from './ContextualCloudNudge.svelte';
+	import { createCompany, listCompanies } from '$lib/db/companies';
 	import { listClients } from '$lib/db/customers';
 	import {
 		getInvoiceSettings,
@@ -126,7 +129,8 @@
 	let saving = $state(false);
 	let showPreview = $state(false);
 	let previewHtml = $state('');
-	let noCompanyWarning = $state(false);
+	let quickCustomerOpen = $state(false);
+	let advancedOpen = $state(false);
 
 	let customerId = $state('');
 	let invoiceNumber = $state('');
@@ -208,7 +212,14 @@
 			company = companies[0];
 			customers = await listClients(company.id);
 		}
-		noCompanyWarning = !company && !orgSettings.name;
+		if (
+			initialBuyerReference ||
+			initialServicePeriodStart ||
+			initialServicePeriodEnd ||
+			(initialDueSurcharge && initialDueSurcharge !== '0')
+		) {
+			advancedOpen = true;
+		}
 
 		if (mode === 'create') {
 			issueDate = today();
@@ -437,14 +448,16 @@
 	let mailSubject = $state('');
 	let mailText = $state('');
 	let mailSending = $state(false);
+	let smtpNudgeOpen = $state(false);
 	// Cloud trial: the server sends its own fixed text (clankbook-server invoices.ts SEND_ROUTE).
 	const mailFixed = $derived(!!cloud() && !!session.company?.trialEndsAt);
 
 	function openMail() {
 		pdfError = '';
 		pdfSuccess = '';
+		smtpNudgeOpen = false;
 		if (!cloud() && !smtpConfig()) {
-			pdfError = t('invoiceForm.mailNotConfigured');
+			smtpNudgeOpen = true;
 			return;
 		}
 		const data = buildPdfData();
@@ -589,6 +602,49 @@
 	function formatAmount(amount: number): string {
 		return new Intl.NumberFormat('de-DE', { style: 'currency', currency }).format(amount);
 	}
+
+	async function ensureCompanyForQuickAdd(): Promise<number> {
+		if (company) return company.id;
+		const companies = await listCompanies();
+		if (companies.length > 0) {
+			company = companies[0];
+			return company.id;
+		}
+		const id = await createCompany({
+			name: orgSettings.name.trim() || 'Standardfirma',
+			legal_name: orgSettings.name.trim() || null,
+			street: orgSettings.street || null,
+			postal_code: orgSettings.postal_code || null,
+			city: orgSettings.city || null,
+			country_code: orgSettings.default_legal_country || 'DE',
+			tax_number: orgSettings.registering_id || null,
+			vat_id: orgSettings.vatin || null,
+			bank_account_holder: orgSettings.bank_account_holder || null,
+			bank_iban: orgSettings.bank_iban || null,
+			bank_bic: null,
+			bank_name: orgSettings.bank_name || null
+		});
+		const refreshed = await listCompanies();
+		company = refreshed[0] ?? null;
+		return id;
+	}
+
+	async function openQuickCustomer() {
+		await ensureCompanyForQuickAdd();
+		quickCustomerOpen = true;
+	}
+
+	async function handleQuickCustomerCreated(newId: number) {
+		const cid = company?.id ?? (await ensureCompanyForQuickAdd());
+		customers = await listClients(cid);
+		customerId = String(newId);
+	}
+
+	async function refreshCompanyData() {
+		const [companies, org] = await Promise.all([listCompanies(), getOrganizationSettings()]);
+		orgSettings = org;
+		if (companies.length > 0) company = companies[0];
+	}
 </script>
 
 <svelte:window onkeydown={onWindowKey} />
@@ -602,51 +658,93 @@
 	{:else}
 		<!-- Form -->
 		<div class="min-w-0 flex-1 space-y-6">
-			{#if noCompanyWarning}
-				<div class="rounded-xl border border-amber-300/70 bg-amber-50 px-4 py-3 text-sm text-amber-800 dark:border-amber-700 dark:bg-amber-900/20 dark:text-amber-300">
-					{t('invoiceForm.createCompanyFirst')} <a href="/einstellungen" class="underline">{t('invoiceForm.settingsLink')}</a>.
-				</div>
+			{#if isEditable}
+				<CompanyQuickSetupBanner {orgSettings} onUpdated={refreshCompanyData} />
 			{/if}
 
 			<div class="card space-y-3 p-5">
 				<h2 class="text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">{t('invoiceForm.sectionDetails')}</h2>
-				<!-- Row 1: Customer, Invoice Number, Currency -->
+				<!-- Row 1: Customer (+ inline quick-create), Invoice Number, Currency -->
 				<div class="grid gap-3 md:grid-cols-3">
-					<Select
-						bind:value={customerId}
-						label={t('invoiceForm.selectCustomer')}
-						options={customerOptions}
-						placeholder={t('invoiceForm.selectCustomerPlaceholder')}
-						disabled={!isEditable}
-					/>
+					<div class="space-y-1.5">
+						<div class="flex items-end gap-2">
+							<div class="min-w-0 flex-1">
+								<Select
+									bind:value={customerId}
+									label={t('invoiceForm.selectCustomer')}
+									options={customerOptions}
+									placeholder={t('invoiceForm.selectCustomerPlaceholder')}
+									disabled={!isEditable}
+								/>
+							</div>
+							{#if isEditable}
+								<button
+									type="button"
+									class="btn-secondary shrink-0 px-2.5 py-2 text-xs"
+									onclick={openQuickCustomer}
+									data-testid="quick-customer-open"
+								>
+									{t('onboarding.quickCustomerBtn')}
+								</button>
+							{/if}
+						</div>
+						{#if isEditable && customers.length === 0}
+							<p class="text-xs text-zinc-500 dark:text-zinc-400">
+								{t('onboarding.quickCustomerEmptyHint')}
+								<button
+									type="button"
+									class="font-medium text-accent-600 hover:underline dark:text-accent-400"
+									onclick={openQuickCustomer}
+								>
+									{t('onboarding.quickCustomerFirstBtn')}
+								</button>
+							</p>
+						{/if}
+					</div>
 					<TextInput bind:value={invoiceNumber} label={t('invoiceForm.invoiceNumber')} disabled={!isEditable || !!cloud()} />
 					<Select bind:value={currency} label={t('invoiceForm.currency')} options={CURRENCIES} disabled={!isEditable} />
 				</div>
 
-				<!-- Row 2: Dates + Surcharge -->
-				<div class="grid gap-3 md:grid-cols-4">
+				<!-- Row 2: Core Dates -->
+				<div class="grid gap-3 md:grid-cols-2">
 					<DateInput bind:value={issueDate} label={t('invoiceForm.issueDate')} disabled={!isEditable} />
 					<DateInput bind:value={dueDate} label={t('invoiceForm.dueDate')} disabled={!isEditable} />
-					<DateInput bind:value={deliveryDate} label={t('invoiceForm.deliveryDate')} disabled={!isEditable} />
-					<div class="flex flex-col gap-1">
-						<TextInput bind:value={dueSurcharge} label={t('invoiceForm.overdueInterest')} type="number" placeholder="0" disabled={!isEditable} />
-						<span class="text-right text-[10px] text-zinc-400">% p.a.</span>
+				</div>
+
+				<!-- Progressive disclosure: less-common & statutory edge-case fields -->
+				<details
+					bind:open={advancedOpen}
+					class="rounded-lg border border-zinc-200/70 bg-zinc-50/50 px-3.5 py-2.5 dark:border-zinc-700/60 dark:bg-zinc-900/30"
+				>
+					<summary class="cursor-pointer select-none text-xs font-medium text-zinc-600 transition hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100">
+						{t('onboarding.advancedDetailsToggle')}
+					</summary>
+					<div class="mt-3 space-y-3">
+						<div class="grid gap-3 md:grid-cols-4">
+							<DateInput bind:value={deliveryDate} label={t('invoiceForm.deliveryDate')} disabled={!isEditable} />
+							<DateInput bind:value={servicePeriodStart} label={t('invoiceForm.servicePeriodFrom')} disabled={!isEditable} />
+							<DateInput bind:value={servicePeriodEnd} label={t('invoiceForm.servicePeriodTo')} disabled={!isEditable} />
+							<div class="flex flex-col gap-1">
+								<TextInput bind:value={dueSurcharge} label={t('invoiceForm.overdueInterest')} type="number" placeholder="0" disabled={!isEditable} />
+								<span class="text-right text-[10px] text-zinc-400">% p.a.</span>
+							</div>
+						</div>
+						<div class="grid gap-3 md:grid-cols-3">
+							<Select bind:value={language} label={t('invoiceForm.language')} options={localeOptions} disabled={!isEditable} />
+							<Select bind:value={legalCountry} label={t('invoiceForm.legalCountry')} options={legalCountryOptions} disabled={!isEditable} />
+							<TextInput bind:value={buyerReference} label={t('invoiceForm.buyerReference')} placeholder="04011000-12345-34" disabled={!isEditable} />
+						</div>
 					</div>
-				</div>
-
-				<!-- Row 3: Service period + Language/Legal -->
-				<div class="grid gap-3 md:grid-cols-4">
-					<DateInput bind:value={servicePeriodStart} label={t('invoiceForm.servicePeriodFrom')} disabled={!isEditable} />
-					<DateInput bind:value={servicePeriodEnd} label={t('invoiceForm.servicePeriodTo')} disabled={!isEditable} />
-					<Select bind:value={language} label={t('invoiceForm.language')} options={localeOptions} disabled={!isEditable} />
-					<Select bind:value={legalCountry} label={t('invoiceForm.legalCountry')} options={legalCountryOptions} disabled={!isEditable} />
-				</div>
-
-				<!-- Row 4: E-invoice buyer reference (BT-10) -->
-				<div class="grid gap-3 md:grid-cols-4">
-					<TextInput bind:value={buyerReference} label={t('invoiceForm.buyerReference')} placeholder="04011000-12345-34" disabled={!isEditable} />
-				</div>
+				</details>
 			</div>
+
+			{#if company}
+				<QuickCustomerModal
+					bind:open={quickCustomerOpen}
+					companyId={company.id}
+					onCreated={handleQuickCustomerCreated}
+				/>
+			{/if}
 
 			<!-- Line items -->
 			<div class="table-card">
@@ -797,6 +895,18 @@
 				</div>
 			</div>
 
+			{#if smtpNudgeOpen}
+				<ContextualCloudNudge
+					title={t('conversion.nudgeMailTitle')}
+					desc={t('conversion.nudgeMailDesc')}
+					primaryLabel={t('conversion.nudgeMailCloud')}
+					primaryHref="/einstellungen/cloud?neu=1"
+					secondaryLabel={t('conversion.nudgeMailSmtp')}
+					secondaryHref="/einstellungen/email"
+					onDismiss={() => (smtpNudgeOpen = false)}
+					testId="nudge-local-smtp"
+				/>
+			{/if}
 			{#if pdfError}
 				<div class="rounded-md border border-red-300 bg-red-50 px-4 py-3 text-sm whitespace-pre-line text-red-800 dark:border-red-700 dark:bg-red-900/20 dark:text-red-300">{pdfError}</div>
 			{/if}
