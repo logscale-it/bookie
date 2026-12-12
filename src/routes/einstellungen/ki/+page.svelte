@@ -28,9 +28,20 @@
 		}
 	});
 
-	function changeProvider() {
+	async function changeProvider() {
 		model = PROVIDERS[provider].model;
 		baseUrl = PROVIDERS[provider].baseUrl;
+		// Clear any previously stored API key when switching providers so Provider A's
+		// key is never silently transmitted to Provider B.
+		apiKey = '';
+		if (keyStored) {
+			try {
+				await setAiKey(null);
+				keyStored = false;
+			} catch (e) {
+				feedback = messageForUnknown(e);
+			}
+		}
 	}
 
 	async function save() {

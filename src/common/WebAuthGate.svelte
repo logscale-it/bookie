@@ -56,11 +56,9 @@
 		if (emailParam) {
 			email = emailParam.trim();
 		}
-		const serverParam = params.get('server');
-		if (serverParam) {
-			serverUrl = serverParam.trim().replace(/\/+$/, '');
-			showCustomServer = serverUrl !== DEFAULT_URL;
-		}
+		// Never populate serverUrl from the URL query string: a crafted link to
+		// app.clankbook.app/?server=https://evil.example would hijack credentials/MFA.
+		// Self-hosted users can set a custom server manually via the custom-server control.
 	});
 
 	function switchMode(next: 'login' | 'register' | 'forgot' | 'verify') {

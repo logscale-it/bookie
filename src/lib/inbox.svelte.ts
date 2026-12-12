@@ -124,9 +124,13 @@ export async function consume(io: InboxIo): Promise<InboxResult> {
 
 // --- the real thing ---
 
-const scope = () => `${cloud() ? (session.me?.activeCompanyId ?? "none") : "local"}`;
+const scope = () => {
+  const c = cloud();
+  if (!c) return "local";
+  return `${c.url}|${session.me?.user.id ?? "none"}|${session.me?.activeCompanyId ?? "none"}`;
+};
 const key = () => `clankbook.inbox.${scope()}`;
-const legacyKey = () => `bookie.inbox.${scope()}`;
+const legacyKey = () => (cloud() ? "" : "bookie.inbox.local");
 const savedDir = () => getStorageItem(key(), legacyKey()) || null;
 
 export const inbox = $state({
@@ -184,7 +188,15 @@ export async function runInbox(): Promise<void> {
   const dir = inbox.dir;
   if (!dir || inbox.busy || stopped || !inboxAvailable()) return;
   inbox.busy = true;
-  const token = cloud()?.token;
+  const startCloud = cloud();
+  const token = startCloud?.token;
+  const startCompanyId = session.me?.activeCompanyId ?? null;
+  const isCloud = startCloud !== null;
+  const isHalted = () =>
+    stopped ||
+    (isCloud
+      ? cloud()?.token !== token || (session.me?.activeCompanyId ?? null) !== startCompanyId
+      : cloud() !== null);
   const path = (name: string) => `${dir.replace(/[\\/]+$/, "")}/${name}`;
   let companyId = 0;
   let suppliers: Customer[] = [];
@@ -200,18 +212,21 @@ export async function runInbox(): Promise<void> {
         return listAllIncomingInvoices(companyId);
       },
       store: async (x, file) => {
+        if (isHalted()) return;
         const notes = t(x.netAmount ? "inbox.note" : "incomingInvoices.aiFailedNote");
         const s = await storeInvoice(companyId, { ...initialForm(), netAmount: "0", ...x, notes }, file, suppliers);
         if (!s.attached) {
-          // No row without its receipt: the file stays outside the books and is retried or filed into fehler/.
-          // ponytail: if this delete fails too (offline), the row stays without a file and the next pass files the receipt as a duplicate.
-          await deleteIncomingInvoice(s.id).catch((err) => log.warn("Inbox: could not remove the row of a failed upload", err));
+          // Only roll back if the session/company has not changed (prevents deleting an
+          // unrelated local SQLite row or cross-company invoice after 401 sign-out / switch).
+          if (!isHalted()) {
+            await deleteIncomingInvoice(s.id).catch((err) => log.warn("Inbox: could not remove the row of a failed upload", err));
+          }
           throw s.attachError ?? new Error(t("incomingInvoices.s3UploadFailed"));
         }
-        suppliers = await listSuppliers(companyId); // a supplier created for this receipt is reused by the next
+        if (!isHalted()) suppliers = await listSuppliers(companyId); // a supplier created for this receipt is reused by the next
       },
       move: (name, sub) => invoke("inbox_move", { dir, name, sub }),
-      halted: () => stopped || cloud()?.token !== token,
+      halted: isHalted,
     });
     const text = summary(r);
     if (!text) return; // empty folder: keep the last outcome on screen

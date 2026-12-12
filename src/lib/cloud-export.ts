@@ -14,8 +14,17 @@ type Export = Row & {
   })[];
 };
 
-const safeReceiptName = (id: number, fileName: string | null) =>
-  `beleg-${id}-${(fileName || "beleg").replace(/[\\/:*?"<>|]/g, "_")}`;
+const safeReceiptName = (id: number, fileName: string | null) => {
+  if (typeof id !== "number" || !Number.isSafeInteger(id) || id < 0) {
+    throw new Error("Ungültige Beleg-ID im Export");
+  }
+  const base = String(fileName || "beleg")
+    .replace(/[\\/:*?"<>|\0]/g, "_")
+    .replace(/\.\.+/g, "_")
+    .replace(/^\.+/, "")
+    .slice(0, 120) || "beleg";
+  return `beleg-${id}-${base}`;
+};
 
 /**
  * Saves the active cloud company's data (GET /api/export, JSON) and every

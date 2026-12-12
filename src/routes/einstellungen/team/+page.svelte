@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { can, refreshMe } from '$lib/session.svelte';
+	import { haltInbox } from '$lib/inbox.svelte';
 	import { onMount } from 'svelte';
 	import TextInput from '../../../common/TextInput.svelte';
 	import CloudWorkContext from '../../../common/CloudWorkContext.svelte';
@@ -105,9 +106,18 @@
 		}, t('teamSettings.inviteSent'));
 
 	const revoke = (i: team.Invitation) => {
+		// Pending invitations must be revoked immediately on the server (never deferred for 5s
+		// where a page unload could leave the invite live).
+		if (i.status === 'pending') {
+			void run(async () => {
+				await team.revokeInvitation(i.id);
+				invitations = await team.listInvitations();
+			}, tp('teamSettings.inviteRevoked', { email: i.email }));
+			return;
+		}
 		const before = invitations;
 		deferDelete({
-			message: tp(i.status === 'pending' ? 'teamSettings.inviteRevoked' : 'teamSettings.inviteRemoved', { email: i.email }),
+			message: tp('teamSettings.inviteRemoved', { email: i.email }),
 			hide: () => (invitations = invitations.filter((x) => x.id !== i.id)),
 			restore: () => (invitations = before),
 			run: () => team.revokeInvitation(i.id),
@@ -118,7 +128,13 @@
 	// The server switches the session to the new company: reload like a company switch.
 	const accept = () =>
 		run(async () => {
-			await team.acceptInvitation(token);
+			haltInbox();
+			try {
+				await team.acceptInvitation(token);
+			} catch (e) {
+				haltInbox(false);
+				throw e;
+			}
 			location.reload();
 		});
 

@@ -20,7 +20,7 @@
 // Hand-written JSON-RPC (newline-delimited, the MCP stdio transport): four methods, no SDK.
 
 import { readFile, stat, writeFile } from "node:fs/promises";
-import { basename, extname, isAbsolute, join, resolve } from "node:path";
+import { basename, extname, isAbsolute, resolve, sep } from "node:path";
 import { createInterface } from "node:readline";
 import { fileURLToPath } from "node:url";
 
@@ -36,11 +36,50 @@ function config(): Cfg {
   return { url, token };
 }
 
+const isLocalUrl = (u: string) => /^http:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?(\/|$)/.test(u);
+
+function isPrivateOrLoopbackHost(host: string): boolean {
+  const h = host.toLowerCase().replace(/^\[|\]$/g, "");
+  if (h === "localhost" || h === "::1" || h === "0.0.0.0" || h.endsWith(".local")) return true;
+  if (/^(127\.|10\.|169\.254\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(h)) return true;
+  if (/^(fc|fd|fe80:)/i.test(h)) return true;
+  return false;
+}
+
+function validatePresignedUrl(raw: unknown, serverUrl: string): string {
+  if (typeof raw !== "string") throw new Error("invalid upload url");
+  let parsed: URL;
+  try { parsed = new URL(raw); } catch { throw new Error("invalid upload url"); }
+  const localServer = isLocalUrl(serverUrl);
+  if (parsed.protocol !== "https:" && !(localServer && parsed.protocol === "http:")) {
+    throw new Error("presigned upload url must use https");
+  }
+  if (!parsed.searchParams.has("X-Amz-Signature")) {
+    throw new Error("presigned upload url missing signature");
+  }
+  if (!localServer && isPrivateOrLoopbackHost(parsed.hostname)) {
+    throw new Error("presigned upload url cannot target private or loopback host");
+  }
+  return parsed.toString();
+}
+
+function safeFileInDir(dir: string, fileName: unknown): string {
+  if (typeof fileName !== "string" || !fileName || fileName.includes("/") || fileName.includes("\\") || fileName.includes("\0") || fileName === "." || fileName === ".." || fileName !== basename(fileName)) {
+    throw new Error("unsafe server file_name");
+  }
+  const baseDir = resolve(dir);
+  const target = resolve(baseDir, fileName);
+  const prefix = baseDir.endsWith(sep) ? baseDir : baseDir + sep;
+  if (!target.startsWith(prefix)) throw new Error("path escapes target directory");
+  return target;
+}
+
 async function api(c: Cfg, path: string, method = "GET", body?: unknown): Promise<any> {
   const res = await fetch(c.url + path, {
     method,
     headers: { authorization: `Bearer ${c.token}`, "content-type": "application/json" },
     body: body === undefined ? undefined : JSON.stringify(body),
+    redirect: "error",
     signal: AbortSignal.timeout(30_000),
   });
   const data: any = await res.json().catch(() => null);
@@ -64,8 +103,9 @@ async function receipt(path: string) {
 // Presigned PUT straight to the bucket, then the confirm that drops a replaced receipt.
 async function attach(c: Cfg, id: number, r: Awaited<ReturnType<typeof receipt>>): Promise<Args> {
   const up = await api(c, `/api/incoming-invoices/${id}/receipt-url`, "POST", { content_type: r.type, size: r.size, file_name: r.name });
+  const uploadUrl = validatePresignedUrl(up.url, c.url);
   const bytes = await readFile(r.path);
-  const put = await fetch(up.url, { method: "PUT", headers: { "content-type": r.type }, body: bytes, signal: AbortSignal.timeout(120_000) });
+  const put = await fetch(uploadUrl, { method: "PUT", headers: { "content-type": r.type }, body: bytes, redirect: "error", signal: AbortSignal.timeout(120_000) });
   if (!put.ok) throw new Error(`upload failed: ${put.status}`);
   return api(c, `/api/incoming-invoices/${id}/receipt`, "POST", { s3_key: up.invoice.s3_key });
 }
@@ -259,10 +299,11 @@ const TOOLS: { name: string; description: string; inputSchema: Args; run: (c: Cf
       if (typeof a.directory !== "string" || !isAbsolute(a.directory)) throw new Error("directory must be an absolute path");
       const l = await api(c, "/api/reports/datev-link", "POST", { period: a.period });
       if (!l.bookings) return { exported: false, from: l.from, to: l.to, reason: "no bookings in this period" };
+      if (typeof l.path !== "string" || !l.path.startsWith("/") || l.path.startsWith("//")) throw new Error("invalid export path");
+      const file = safeFileInDir(a.directory, l.file_name);
       // The link is signed for this export and short-lived; it needs no token.
-      const res = await fetch(c.url + l.path, { signal: AbortSignal.timeout(60_000) });
+      const res = await fetch(c.url + l.path, { redirect: "error", signal: AbortSignal.timeout(60_000) });
       if (!res.ok) throw new Error(`download failed: ${res.status}`);
-      const file = join(a.directory, l.file_name);
       await writeFile(file, Buffer.from(await res.arrayBuffer())); // the bytes as sent: Windows-1252, as DATEV expects
       return { exported: true, file, from: l.from, to: l.to, bookings: l.bookings };
     },

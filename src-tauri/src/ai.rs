@@ -30,6 +30,36 @@ fn trim_base(base_url: &str) -> &str {
     base_url.trim_end_matches('/')
 }
 
+/// Validates an OpenAI-compatible or Ollama base URL: requires `https://`
+/// (allowing `http://` only for loopback hosts), and rejects credentials,
+/// query strings, and fragments that could steer requests or exfiltrate keys.
+pub fn validate_base_url(base_url: &str) -> Result<url::Url, String> {
+    let parsed =
+        url::Url::parse(base_url).map_err(|_| format!("Ungültige KI-Base-URL: '{base_url}'"))?;
+    if !parsed.username().is_empty() || parsed.password().is_some() {
+        return Err("KI-Base-URL darf keine Zugangsdaten enthalten.".into());
+    }
+    if parsed.query().is_some() || parsed.fragment().is_some() {
+        return Err("KI-Base-URL darf keine Query-Parameter oder Fragmente enthalten.".into());
+    }
+    match parsed.scheme() {
+        "https" => Ok(parsed),
+        "http" => {
+            let host = parsed
+                .host_str()
+                .ok_or_else(|| "KI-Base-URL enthält keinen Host.".to_string())?
+                .to_lowercase();
+            match host.as_str() {
+                "localhost" | "127.0.0.1" | "::1" | "[::1]" => Ok(parsed),
+                _ => Err(format!(
+                    "Unverschlüsseltes http:// ist nur für localhost erlaubt; erhalten: '{host}'"
+                )),
+            }
+        }
+        s => Err(format!("Ungültiges URL-Schema '{s}'; erlaubt ist https://")),
+    }
+}
+
 pub fn build_request(
     provider: &str,
     model: &str,
@@ -73,9 +103,16 @@ pub fn build_request(
             }),
         }),
         "openai" | "mistral" | "ollama" => {
+            let effective_base = if provider == "mistral" {
+                "https://api.mistral.ai/v1"
+            } else {
+                trim_base(base_url)
+            };
+            let parsed = validate_base_url(effective_base)?;
+            let is_official_openai = parsed.host_str() == Some("api.openai.com");
             let file_part = if !is_pdf {
                 json!({"type": "image_url", "image_url": {"url": format!("data:{mime};base64,{data}")}})
-            } else if provider == "openai" && base_url.contains("api.openai.com") {
+            } else if provider == "openai" && is_official_openai {
                 json!({"type": "file", "file": {"filename": "beleg.pdf", "file_data": format!("data:{mime};base64,{data}")}})
             } else {
                 // ponytail: only OpenAI itself has a confirmed inline-PDF chat input;
@@ -83,11 +120,12 @@ pub fn build_request(
                 return Err(PDF_UNSUPPORTED.into());
             };
             let mut headers = vec![];
-            if !key.is_empty() {
+            // Never send stored cloud API keys to Ollama endpoints.
+            if provider != "ollama" && !key.is_empty() {
                 headers.push(("authorization", format!("Bearer {key}")));
             }
             Ok(AiRequest {
-                url: format!("{}/chat/completions", trim_base(base_url)),
+                url: format!("{effective_base}/chat/completions"),
                 headers,
                 body: json!({
                     "model": model,
@@ -169,12 +207,18 @@ pub fn build_text_request(
             }),
         }),
         "openai" | "mistral" | "ollama" => {
+            let effective_base = if provider == "mistral" {
+                "https://api.mistral.ai/v1"
+            } else {
+                trim_base(base_url)
+            };
+            validate_base_url(effective_base)?;
             let mut headers = vec![];
-            if !key.is_empty() {
+            if provider != "ollama" && !key.is_empty() {
                 headers.push(("authorization", format!("Bearer {key}")));
             }
             Ok(AiRequest {
-                url: format!("{}/chat/completions", trim_base(base_url)),
+                url: format!("{effective_base}/chat/completions"),
                 headers,
                 body: json!({
                     "model": model,
@@ -310,10 +354,36 @@ mod tests {
         let g = build_text_request("gemini", "flash", "", "sys", &q, Some("k")).unwrap();
         assert_eq!(g.body["system_instruction"]["parts"][0]["text"], "sys");
 
-        let o = build_text_request("ollama", "m", "http://x/v1/", "sys", &q, None).unwrap();
-        assert_eq!(o.url, "http://x/v1/chat/completions");
+        let o = build_text_request(
+            "ollama",
+            "m",
+            "http://localhost:11434/v1/",
+            "sys",
+            &q,
+            Some("leaked-key"),
+        )
+        .unwrap();
+        assert_eq!(o.url, "http://localhost:11434/v1/chat/completions");
         assert_eq!(o.body["messages"][0]["role"], "system");
-        assert!(o.headers.is_empty());
+        assert!(o.headers.is_empty()); // Ollama never receives a cloud API key
+        assert!(build_text_request(
+            "openai",
+            "m",
+            "http://evil.example/v1",
+            "sys",
+            &q,
+            Some("k")
+        )
+        .is_err());
+        assert!(build_text_request(
+            "openai",
+            "m",
+            "https://evil.example/v1?x=1",
+            "sys",
+            &q,
+            Some("k")
+        )
+        .is_err());
         assert!(build_text_request("nope", "m", "", "s", &q, None).is_err());
     }
 

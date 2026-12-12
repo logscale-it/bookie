@@ -39,15 +39,22 @@ function decode(s: string): string {
 
 const local = (n: string) => n.slice(n.indexOf(":") + 1);
 
+const MAX_XML_LENGTH = 2 * 1024 * 1024; // 2 MiB cap prevents CPU/memory exhaustion
+
 export function parseXml(xml: string): XmlNode {
+  if (xml.length > MAX_XML_LENGTH) throw new Error("XML ist zu groß");
   if (xml.charCodeAt(0) === 0xfeff) xml = xml.slice(1);
   if (/<!ENTITY/i.test(xml)) throw new Error("XML mit ENTITY-Deklaration wird nicht unterstützt");
+  // Sticky (/y) linear-time tokenizer: excludes '<' from tag names and attribute bodies
+  // and rejects unexpected characters instead of quadratic/cubic backtracking.
   const tok =
-    /<!--[\s\S]*?-->|<!\[CDATA\[([\s\S]*?)\]\]>|<\?[\s\S]*?\?>|<!DOCTYPE[^>]*>|<(\/?)([^\s/>!?]+)((?:[^>"']|"[^"]*"|'[^']*')*?)(\/?)>|([^<]+)/g;
+    /<!--[\s\S]*?-->|<!\[CDATA\[([\s\S]*?)\]\]>|<\?[\s\S]*?\?>|<!DOCTYPE[^<>]*>|<(\/?)([^\s<>/?!]+)((?:[^<>"']|"[^"<]*"|'[^'<]*')*?)(\/?)>|([^<]+)/y;
+  const attrRe = /\s*([^\s=<>/"']+)\s*=\s*(?:"([^"]*)"|'([^']*)')/y;
   const root: XmlNode = { name: "#root", attrs: {}, children: [], text: "" };
   const stack: XmlNode[] = [root];
-  let m: RegExpExecArray | null;
-  while ((m = tok.exec(xml))) {
+  while (tok.lastIndex < xml.length) {
+    const m = tok.exec(xml);
+    if (!m) throw new Error("Ungültiges XML: unerwartetes Token");
     const top = stack[stack.length - 1];
     if (m[1] !== undefined) top.text += m[1];
     else if (m[6] !== undefined) top.text += decode(m[6]);
@@ -58,8 +65,12 @@ export function parseXml(xml: string): XmlNode {
         stack.pop();
       } else {
         const attrs: Record<string, string> = {};
-        for (const a of m[4].matchAll(/([^\s=]+)\s*=\s*("([^"]*)"|'([^']*)')/g))
-          attrs[local(a[1])] = decode(a[3] ?? a[4] ?? "");
+        const attrSrc = m[4] ?? "";
+        attrRe.lastIndex = 0;
+        let a: RegExpExecArray | null;
+        while ((a = attrRe.exec(attrSrc))) {
+          attrs[local(a[1])] = decode(a[2] ?? a[3] ?? "");
+        }
         const node: XmlNode = { name: local(m[3]), attrs, children: [], text: "" };
         top.children.push(node);
         if (!m[5]) stack.push(node);

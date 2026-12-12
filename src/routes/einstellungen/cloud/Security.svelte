@@ -2,7 +2,7 @@
 	import { refreshMe } from '$lib/session.svelte';
 	import { renderSVG } from 'uqr';
 	import TextInput from '../../../common/TextInput.svelte';
-	import { api, secondFactor, type Me } from '$lib/cloud';
+	import { api, rotateToken, secondFactor, type Me } from '$lib/cloud';
 	import { t } from '$lib/i18n';
 
 	let {
@@ -13,34 +13,40 @@
 
 	let password = $state('');
 	let newPassword = $state('');
+	let totpPassword = $state('');
 	let code = $state('');
 	let setup = $state<{ secret: string; uri: string } | null>(null);
 	let recoveryCodes = $state<string[] | null>(null);
 	let notice = $state('');
 
 	const done = async (text: string) => {
-		password = newPassword = code = '';
+		password = newPassword = totpPassword = code = '';
 		notice = text;
 		me = await refreshMe();
 	};
 
 	const changePassword = () =>
 		run(async () => {
-			await api('/auth/password/change', 'POST', { password, newPassword });
+			const r = await api<{ ok: boolean; token?: string }>('/auth/password/change', 'POST', { password, newPassword });
+			await rotateToken(r.token);
 			await done(t('security.passwordChanged'));
 		});
 
 	const startSetup = () =>
 		run(async () => {
 			notice = '';
-			setup = await api<{ secret: string; uri: string }>('/auth/totp/setup', 'POST', {});
+			setup = await api<{ secret: string; uri: string }>('/auth/totp/setup', 'POST', {
+				password: totpPassword
+			});
 		});
 
 	const enable = () =>
 		run(async () => {
-			const r = await api<{ recoveryCodes: string[] }>('/auth/totp/enable', 'POST', {
+			const r = await api<{ recoveryCodes: string[]; token?: string }>('/auth/totp/enable', 'POST', {
+				password: totpPassword,
 				code: code.trim()
 			});
+			await rotateToken(r.token);
 			recoveryCodes = r.recoveryCodes;
 			setup = null;
 			await done(t('security.totpEnabled'));
@@ -48,7 +54,8 @@
 
 	const disable = () =>
 		run(async () => {
-			await api('/auth/totp/disable', 'POST', { password, ...secondFactor(code) });
+			const r = await api<{ ok: boolean; token?: string }>('/auth/totp/disable', 'POST', { password, ...secondFactor(code) });
+			await rotateToken(r.token);
 			await done(t('security.totpDisabled'));
 		});
 </script>
@@ -98,14 +105,18 @@
 			<code class="select-all">{setup.uri}</code>
 		</p>
 		<div class="flex flex-wrap items-end gap-3">
+			<TextInput bind:value={totpPassword} label={t('security.currentPassword')} type="password" />
 			<TextInput bind:value={code} label={t('security.appCode')} />
-			<button class="btn-primary" onclick={enable} disabled={busy || !/^\d{6}$/.test(code.trim())}>
+			<button class="btn-primary" onclick={enable} disabled={busy || !totpPassword || !/^\d{6}$/.test(code.trim())}>
 				{t('security.activate')}
 			</button>
 		</div>
 	{:else}
 		<p class="text-sm text-zinc-600 dark:text-zinc-300">{t('security.totpPitch')}</p>
-		<button class="btn-secondary" onclick={startSetup} disabled={busy}>{t('security.setupTotp')}</button>
+		<div class="flex flex-wrap items-end gap-3">
+			<TextInput bind:value={totpPassword} label={t('security.currentPassword')} type="password" />
+			<button class="btn-secondary" onclick={startSetup} disabled={busy || !totpPassword}>{t('security.setupTotp')}</button>
+		</div>
 	{/if}
 </div>
 

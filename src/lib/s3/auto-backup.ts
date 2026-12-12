@@ -1,6 +1,6 @@
 import {
   getS3Settings,
-  saveS3Settings,
+  updateAutoBackupStatus,
   type UpsertS3Settings,
 } from "$lib/db/settings";
 import { backupDbToS3 } from "$lib/s3/client";
@@ -79,17 +79,9 @@ async function checkAndBackup(): Promise<void> {
   }
 }
 
-async function recordBackupFailure(
-  s3: UpsertS3Settings,
-  e: unknown,
-): Promise<void> {
+async function recordBackupFailure(e: unknown): Promise<void> {
   const reason = classifyBackupError(e);
-  await saveS3Settings({
-    ...s3,
-    last_auto_backup_at: new Date().toISOString(),
-    last_auto_backup_status: "failure",
-    last_auto_backup_error: reason,
-  });
+  await updateAutoBackupStatus(new Date().toISOString(), "failure", reason);
 }
 
 export async function performBackup(s3?: UpsertS3Settings): Promise<void> {
@@ -111,16 +103,11 @@ export async function performBackup(s3?: UpsertS3Settings): Promise<void> {
       backupFileName,
     );
 
-    await saveS3Settings({
-      ...settings,
-      last_auto_backup_at: new Date().toISOString(),
-      last_auto_backup_status: "success",
-      last_auto_backup_error: null,
-    });
+    await updateAutoBackupStatus(new Date().toISOString(), "success", null);
   } catch (e) {
     // Bubble the error up so callers (scheduler + manual button) see it,
     // but persist the failure first so the dashboard banner shows something.
-    await recordBackupFailure(settings, e);
+    await recordBackupFailure(e);
     throw e;
   }
 }

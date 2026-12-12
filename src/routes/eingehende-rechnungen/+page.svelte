@@ -233,16 +233,25 @@
 		let unread = 0;
 		let lastError = '';
 		try {
+			const startedCloud = cloud();
 			const companyId = await ensureCompanyId();
 			const config = aiConfig();
 			for (const [i, file] of files.entries()) {
+				// Never silently fall back to local AI provider or local SQLite after a 401 sign-out.
+				if (startedCloud && cloud()?.token !== startedCloud.token) {
+					throw new CloudError(401, 'session_expired', t('cloudErrors.sessionExpired'));
+				}
 				bulkStatus = tp('incomingInvoices.bulkProgress', { i: i + 1, n: files.length });
 				let x: Extracted = {};
 				try {
-					x = cloud() ? await extractInvoiceCloud(file) : await extractInvoice(file, config!);
+					x = startedCloud ? await extractInvoiceCloud(file) : await extractInvoice(file, config!);
 				} catch (e) {
+					if (e instanceof CloudError && e.status === 401) throw e;
 					log.warn(`Bulk AI extraction failed: ${file.name}`, e);
 					lastError = `${t('incomingInvoices.aiError')}: ${messageForUnknown(e)}`;
+				}
+				if (startedCloud && cloud()?.token !== startedCloud.token) {
+					throw new CloudError(401, 'session_expired', t('cloudErrors.sessionExpired'));
 				}
 				if (!x.netAmount) unread++;
 				const note = t(x.netAmount ? 'incomingInvoices.aiCheckNote' : 'incomingInvoices.aiFailedNote');

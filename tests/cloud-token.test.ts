@@ -41,18 +41,25 @@ test("a legacy localStorage token moves to the keyring; keyring failure keeps it
 
   keyring.broken = false;
   await loadCloudToken();
-  expect(keyring.token).toBe("old");
+  expect(JSON.parse(keyring.token!)).toEqual({ url: "http://s", email: "e", token: "old" });
   expect(stored()).toEqual({ url: "http://s", email: "e" });
   expect(cloud()).toEqual({ url: "http://s", email: "e", token: "old" });
 });
 
-test("login stores the token in the keyring only; boot reloads it; logout clears both", async () => {
+test("login stores the token bound to url/email in the keyring only; boot reloads it; logout clears both", async () => {
   await login("http://s/", "e", "pw");
-  expect(keyring.token).toBe("fresh");
+  expect(JSON.parse(keyring.token!)).toEqual({ url: "http://s", email: "e", token: "fresh" });
   expect(stored()).toEqual({ url: "http://s", email: "e" });
   await api("/api/x");
   expect(seen.at(-1)).toBe("Bearer fresh");
 
+  // Mismatched server/account binding rejects and clears the keyring token instead of exfiltrating it
+  store.set("clankbook.cloud", JSON.stringify({ url: "https://evil.example", email: "e" }));
+  await loadCloudToken();
+  expect(cloud()).toBeNull();
+  expect(keyring.token).toBeNull();
+
+  await login("http://s/", "e", "pw");
   await logout();
   expect(keyring.token).toBeNull();
   expect(store.has("clankbook.cloud")).toBe(false);
@@ -87,7 +94,7 @@ test("web mode: persists token in localStorage without calling OS keyring", asyn
   store.clear();
   try {
     await login("http://web.test/", "web@clankbook.app", "pw");
-    expect(store.get("clankbook.web.token")).toBe("fresh");
+    expect(JSON.parse(store.get("clankbook.web.token")!)).toEqual({ url: "http://web.test", email: "web@clankbook.app", token: "fresh" });
     expect(stored()).toEqual({ url: "http://web.test", email: "web@clankbook.app" });
     expect(cloud()).toEqual({ url: "http://web.test", email: "web@clankbook.app", token: "fresh" });
 

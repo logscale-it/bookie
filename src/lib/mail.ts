@@ -4,8 +4,10 @@
 // localStorage, the password in the OS keyring and never comes back into JS.
 
 import { invoke } from "@tauri-apps/api/core";
-import { api, cloud } from "$lib/cloud";
+import { api, cloud, CloudError } from "$lib/cloud";
 import { t } from "$lib/i18n";
+import { isWeb } from "$lib/platform";
+import { session } from "$lib/session.svelte";
 import { getStorageItem } from "$lib/storage";
 
 const KEY = "clankbook.smtp";
@@ -86,6 +88,11 @@ export async function sendInvoiceMail(
       xml,
     });
     return;
+  }
+  // Never silently fall back to local SMTP when the app is in cloud mode or Web Mode
+  // (e.g. after a background 401 sign-out cleared the cloud token).
+  if (isWeb() || session.me !== null) {
+    throw new CloudError(401, "session_expired", t("cloudErrors.sessionExpired"));
   }
   const c = smtpConfig();
   if (!c) throw new Error(t("invoiceForm.mailNotConfigured"));

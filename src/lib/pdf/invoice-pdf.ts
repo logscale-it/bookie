@@ -70,12 +70,18 @@ function esc(s: string): string {
 		.replace(/"/g, '&quot;');
 }
 
+const SAFE_LOGO_DATA_URL = /^data:image\/(png|jpeg|jpg|gif|webp);base64,[A-Za-z0-9+/=]+$/i;
+
 export function fmtDate(dateStr: string, locale: string = 'de-DE'): string {
 	if (!dateStr) return '';
 	const [y, m, d] = dateStr.split('-');
-	if (locale.startsWith('en')) return `${m}/${d}/${y}`;
-	if (locale.startsWith('fr')) return `${d}/${m}/${y}`;
-	return `${d}.${m}.${y}`;
+	if (!y || !m || !d) return esc(dateStr);
+	const formatted = locale.startsWith('en')
+		? `${m}/${d}/${y}`
+		: locale.startsWith('fr')
+			? `${d}/${m}/${y}`
+			: `${d}.${m}.${y}`;
+	return esc(formatted);
 }
 
 export function fmtNumber(n: number, locale: string = 'de-DE'): string {
@@ -131,7 +137,11 @@ export function generateInvoiceHtml(data: InvoicePdfData): string {
 			? `<div class="meta-item"><span class="meta-label">${esc(tr.overdueInterest)}</span><span class="meta-value">${data.overdueCharge} % p.a.</span></div>`
 			: '';
 
-	const logoHtml = data.logoDataUrl ? `<img src="${data.logoDataUrl}" class="logo" />` : '';
+	const safeLogoUrl =
+		data.logoDataUrl && SAFE_LOGO_DATA_URL.test(data.logoDataUrl.trim())
+			? data.logoDataUrl.trim()
+			: '';
+	const logoHtml = safeLogoUrl ? `<img src="${esc(safeLogoUrl)}" class="logo" />` : '';
 
 	const senderLine = `${esc(data.issuerName)} · ${esc(data.issuerAddress)}`;
 

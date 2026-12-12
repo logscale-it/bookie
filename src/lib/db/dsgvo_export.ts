@@ -92,8 +92,21 @@ export async function collectCustomerData(
     ...historicalRows.map((r) => r.entity_id),
   ]);
 
+  const currentInvoiceSet = new Set<number>(currentInvoiceIds);
   let payments: Payment[] = [];
   let auditEvents: AuditEvent[] = [];
+
+  // Payments are exported ONLY for invoices currently belonging to this customer,
+  // preventing cross-customer disclosure if a draft was later reassigned to another customer.
+  if (currentInvoiceIds.length > 0) {
+    const curPlaceholders = currentInvoiceIds.map((_, i) => `$${i + 1}`).join(", ");
+    payments = await db.select<Payment[]>(
+      `SELECT * FROM payments
+         WHERE invoice_id IN (${curPlaceholders})
+         ORDER BY payment_date, id`,
+      currentInvoiceIds,
+    );
+  }
 
   if (allInvoiceIds.size > 0) {
     const ids = [...allInvoiceIds];
@@ -101,20 +114,26 @@ export async function collectCustomerData(
     // tauri-plugin-sql).
     const placeholders = ids.map((_, i) => `$${i + 1}`).join(", ");
 
-    payments = await db.select<Payment[]>(
-      `SELECT * FROM payments
-         WHERE invoice_id IN (${placeholders})
-         ORDER BY payment_date, id`,
-      ids,
-    );
-
-    auditEvents = await db.select<AuditEvent[]>(
+    const rawEvents = await db.select<AuditEvent[]>(
       `SELECT * FROM invoice_audit
          WHERE entity_type IN ('invoices', 'invoice_items', 'payments')
            AND entity_id IN (${placeholders})
          ORDER BY ts_unix_us, id`,
       ids,
     );
+    // For invoices that are no longer owned by this customer (reassigned/deleted),
+    // only include invoice events that directly reference this customerId, never
+    // subsequent edits/payments belonging to a different customer.
+    auditEvents = rawEvents.filter((ev) => {
+      if (currentInvoiceSet.has(ev.entity_id)) return true;
+      if (ev.entity_type !== "invoices") return false;
+      try {
+        const diff = JSON.parse(ev.fields_diff) as Record<string, { before?: unknown; after?: unknown }>;
+        return diff?.customer_id?.before === customerId || diff?.customer_id?.after === customerId;
+      } catch {
+        return false;
+      }
+    });
   }
 
   return { customer, invoices, payments, auditEvents };

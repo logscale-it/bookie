@@ -33,9 +33,27 @@ export function savedAccount(): { url: string; email: string } | null {
   }
 }
 
-function readWebToken(): string | null {
+type BoundToken = { url: string; email: string; token: string };
+
+function decodeStoredToken(raw: string | null, expected?: { url: string; email: string }): string | null {
+  if (!raw) return null;
+  if (raw.startsWith("{")) {
+    try {
+      const p = JSON.parse(raw) as Partial<BoundToken>;
+      if (typeof p.token !== "string" || !p.token) return null;
+      if (expected && (p.url !== expected.url || p.email !== expected.email)) return null;
+      return p.token;
+    } catch {
+      return null;
+    }
+  }
+  // Legacy raw token string (pre-binding): still accepted for the already-saved account.
+  return raw;
+}
+
+function readWebToken(expected?: { url: string; email: string }): string | null {
   try {
-    return localStorage.getItem(WEB_TOKEN_KEY);
+    return decodeStoredToken(localStorage.getItem(WEB_TOKEN_KEY), expected);
   } catch {
     return null;
   }
@@ -44,37 +62,56 @@ function readWebToken(): string | null {
 export function cloud(): CloudSession | null {
   try {
     const s = JSON.parse(getStorageItem(KEY, LEGACY_KEY) ?? "null");
-    // s.token: a session from before the keyring move (loadCloudToken moves it), or tests.
-    // In Web Mode, the token is persisted in localStorage under WEB_TOKEN_KEY.
-    const t = token ?? s?.token ?? (isWeb() ? readWebToken() : null);
-    return s && t ? { url: s.url, email: s.email, token: t } : null;
+    if (!s || typeof s.url !== "string" || typeof s.email !== "string") return null;
+    // In Web Mode, always read from localStorage directly so sign-out or account
+    // switches in another tab take effect immediately instead of reusing a stale per-tab cache.
+    const t = isWeb() ? (readWebToken(s) ?? s?.token ?? null) : (token ?? s?.token ?? null);
+    return t ? { url: s.url, email: s.email, token: t } : null;
   } catch {
     return null; // no localStorage (tests) = local mode
   }
 }
 
+// Keep background browser tabs synchronized on Web Mode sign-out or account switch.
+if (typeof window !== "undefined" && typeof window.addEventListener === "function") {
+  window.addEventListener("storage", (e: StorageEvent) => {
+    if (!isWeb()) return;
+    if (e.key === KEY || e.key === LEGACY_KEY || e.key === WEB_TOKEN_KEY || e.key === null) {
+      token = null;
+      if (!cloud()) location.reload();
+    }
+  });
+}
+
 // Keyring unavailable (e.g. no Secret Service on Linux): the token stays in
 // memory only, so the session lasts until the app closes.
-// In Web Mode (no OS keyring), persist the bearer token in localStorage so
-// browser reloads stay signed in cleanly.
-async function storeToken(t: string | null): Promise<boolean> {
+// In Web Mode (no OS keyring), persist the bearer token bound to {url, email} in localStorage.
+async function storeToken(t: string | null, bind?: { url: string; email: string }): Promise<boolean> {
   token = t;
+  const serialized = t === null ? null : bind ? JSON.stringify({ url: bind.url, email: bind.email, token: t }) : t;
   if (isWeb()) {
     try {
-      if (t === null) localStorage.removeItem(WEB_TOKEN_KEY);
-      else localStorage.setItem(WEB_TOKEN_KEY, t);
+      if (serialized === null) localStorage.removeItem(WEB_TOKEN_KEY);
+      else localStorage.setItem(WEB_TOKEN_KEY, serialized);
       return true;
     } catch {
       return false;
     }
   }
   try {
-    await invoke("set_cloud_token", { token: t });
+    await invoke("set_cloud_token", { token: serialized });
     return true;
   } catch (e) {
     console.warn("[cloud] keyring", e);
     return false;
   }
+}
+
+/** Persists a rotated session token returned after password or 2FA changes. */
+export async function rotateToken(nextToken: string | undefined): Promise<void> {
+  if (!nextToken || typeof nextToken !== "string") return;
+  const cur = savedAccount();
+  await storeToken(nextToken, cur ?? undefined);
 }
 
 /** Boot: loads the session token from the OS keyring (or web storage in browser); moves a legacy localStorage token there. */
@@ -88,21 +125,27 @@ export async function loadCloudToken(): Promise<void> {
   if (!s) return;
   if (isWeb()) {
     if (s.token) {
-      if (await storeToken(s.token))
+      if (await storeToken(s.token, { url: s.url, email: s.email }))
         localStorage.setItem(KEY, JSON.stringify({ url: s.url, email: s.email }));
       return;
     }
-    token = readWebToken();
+    token = readWebToken({ url: s.url, email: s.email });
     return;
   }
   if (s.token) {
     // Strip it from localStorage only once the keyring holds it.
-    if (await storeToken(s.token))
+    if (await storeToken(s.token, { url: s.url, email: s.email }))
       localStorage.setItem(KEY, JSON.stringify({ url: s.url, email: s.email }));
     return;
   }
   try {
-    token = await invoke<string | null>("get_cloud_token");
+    const raw = await invoke<string | null>("get_cloud_token");
+    const decoded = decodeStoredToken(raw, { url: s.url, email: s.email });
+    if (raw && !decoded) {
+      // Mismatched server/account binding: clear stale keyring entry instead of leaking it.
+      await invoke("set_cloud_token", { token: null }).catch(() => {});
+    }
+    token = decoded;
   } catch (e) {
     keyringError = true;
     console.warn("[cloud] keyring", e);
@@ -273,7 +316,14 @@ export async function login(
       ...secondFactor(code),
     });
   }
-  await storeToken(r.token!);
+  if (typeof r.token !== "string" || !r.token.trim()) {
+    throw new CloudError(502, "invalid_response", "Server returned no session token");
+  }
+  const stored = await storeToken(r.token, { url, email });
+  if (!stored) {
+    token = null;
+    throw new Error("Could not store session token securely");
+  }
   localStorage.setItem(KEY, JSON.stringify({ url, email }));
 }
 

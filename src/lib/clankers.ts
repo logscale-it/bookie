@@ -275,16 +275,20 @@ function standardMcpServersJson(url: string, token: string): string {
 	);
 }
 
+const shellQuote = (value: string) => `'${value.replace(/[\r\n\0]/g, '').replace(/'/g, "'\\''")}'`;
+
 function buildCliCommand(id: ClankerId, url: string, token: string): string {
+	const u = shellQuote(`CLANKBOOK_URL=${url}`);
+	const tk = shellQuote(`CLANKBOOK_TOKEN=${token}`);
 	switch (id) {
 		case 'antigravity':
-			return `${MCP_DOWNLOAD_CMD}\nagy mcp add -e CLANKBOOK_URL=${url} -e CLANKBOOK_TOKEN=${token} clankbook -- bun "$PWD/${MCP_SCRIPT_FILE}"`;
+			return `${MCP_DOWNLOAD_CMD}\nagy mcp add -e ${u} -e ${tk} clankbook -- bun "$PWD/${MCP_SCRIPT_FILE}"`;
 		case 'gemini':
-			return `${MCP_DOWNLOAD_CMD}\ngemini mcp add -e CLANKBOOK_URL=${url} -e CLANKBOOK_TOKEN=${token} clankbook bun "$PWD/${MCP_SCRIPT_FILE}"`;
+			return `${MCP_DOWNLOAD_CMD}\ngemini mcp add -e ${u} -e ${tk} clankbook bun "$PWD/${MCP_SCRIPT_FILE}"`;
 		case 'codex':
-			return `${MCP_DOWNLOAD_CMD}\ncodex mcp add clankbook --env CLANKBOOK_URL=${url} --env CLANKBOOK_TOKEN=${token} -- bun "$PWD/${MCP_SCRIPT_FILE}"`;
+			return `${MCP_DOWNLOAD_CMD}\ncodex mcp add clankbook --env ${u} --env ${tk} -- bun "$PWD/${MCP_SCRIPT_FILE}"`;
 		case 'claude-code':
-			return `${MCP_DOWNLOAD_CMD}\nclaude mcp add clankbook -e CLANKBOOK_URL=${url} -e CLANKBOOK_TOKEN=${token} -- bun "$PWD/${MCP_SCRIPT_FILE}"`;
+			return `${MCP_DOWNLOAD_CMD}\nclaude mcp add clankbook -e ${u} -e ${tk} -- bun "$PWD/${MCP_SCRIPT_FILE}"`;
 		default:
 			return buildConfigSnippet(id, url, token);
 	}

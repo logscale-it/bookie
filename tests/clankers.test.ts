@@ -33,23 +33,28 @@ describe("Clanker registry and setup generators", () => {
     expect(agy.mode).toBe("cli");
     expect(agy.code).toContain(MCP_DOWNLOAD_CMD);
     expect(agy.code).toContain(
-      `agy mcp add -e CLANKBOOK_URL=https://api.clankbook.app -e CLANKBOOK_TOKEN=${TOKEN} clankbook -- bun "$PWD/clankbook-mcp.ts"`,
+      `agy mcp add -e 'CLANKBOOK_URL=https://api.clankbook.app' -e 'CLANKBOOK_TOKEN=${TOKEN}' clankbook -- bun "$PWD/clankbook-mcp.ts"`,
     );
 
     const gem = buildClankerSetup("gemini", { url: URL, token: TOKEN, mode: "cli" });
     expect(gem.code).toContain(
-      `gemini mcp add -e CLANKBOOK_URL=https://api.clankbook.app -e CLANKBOOK_TOKEN=${TOKEN} clankbook bun "$PWD/clankbook-mcp.ts"`,
+      `gemini mcp add -e 'CLANKBOOK_URL=https://api.clankbook.app' -e 'CLANKBOOK_TOKEN=${TOKEN}' clankbook bun "$PWD/clankbook-mcp.ts"`,
     );
 
     const codex = buildClankerSetup("codex", { url: URL, token: TOKEN, mode: "cli" });
     expect(codex.code).toContain(
-      `codex mcp add clankbook --env CLANKBOOK_URL=https://api.clankbook.app --env CLANKBOOK_TOKEN=${TOKEN} -- bun "$PWD/clankbook-mcp.ts"`,
+      `codex mcp add clankbook --env 'CLANKBOOK_URL=https://api.clankbook.app' --env 'CLANKBOOK_TOKEN=${TOKEN}' -- bun "$PWD/clankbook-mcp.ts"`,
     );
 
     const claude = buildClankerSetup("claude-code", { url: URL, token: TOKEN, mode: "cli" });
     expect(claude.code).toContain(
-      `claude mcp add clankbook -e CLANKBOOK_URL=https://api.clankbook.app -e CLANKBOOK_TOKEN=${TOKEN} -- bun "$PWD/clankbook-mcp.ts"`,
+      `claude mcp add clankbook -e 'CLANKBOOK_URL=https://api.clankbook.app' -e 'CLANKBOOK_TOKEN=${TOKEN}' -- bun "$PWD/clankbook-mcp.ts"`,
     );
+
+    // Shell metacharacters in url or token are safely single-quoted
+    const injected = buildClankerSetup("claude-code", { url: "https://api.example.com/$(whoami)", token: "bk.';id;'", mode: "cli" });
+    expect(injected.code).toContain(`'CLANKBOOK_URL=https://api.example.com/$(whoami)'`);
+    expect(injected.code).toContain(`'CLANKBOOK_TOKEN=bk.'\\''`);
   });
 
   test("generates valid config files in each client's native schema", () => {

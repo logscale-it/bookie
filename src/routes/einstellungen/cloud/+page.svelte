@@ -70,11 +70,8 @@
 
 	const loadMe = async () => {
 		me = await refreshMe();
-		const a = me.companies.find((c) => c.id === me?.activeCompanyId);
-		// Switching to the cloud moves the local data along: automatically into the first
-		// paid company this device administers (the button covers any further company).
-		// Web Mode has no local SQLite file, so skip local import there.
-		if (!isWeb() && a?.role === 'admin' && a.paid && !imported.length) await importLocal(a, true);
+		// Never silently auto-upload local SQLite data and receipts to a remote company:
+		// explicit user confirmation via the import button is required.
 	};
 
 	async function run(fn: () => Promise<unknown>) {
@@ -145,14 +142,26 @@
 
 	const createCompany = () =>
 		run(async () => {
-			await api('/companies', 'POST', { name: companyName, terms });
+			haltInbox();
+			try {
+				await api('/companies', 'POST', { name: companyName, terms });
+			} catch (e) {
+				haltInbox(false);
+				throw e;
+			}
 			me = await refreshMe();
-			if (!isWeb() && active?.paid) await importLocal(active, true); // trial: move the local data in right away
+			haltInbox(false);
 		});
 	// Open invitations to this address (from /me): join without pasting the mail link.
 	const joinInvited = (id: number) =>
 		run(async () => {
-			await api('/api/invitations/accept', 'POST', { id });
+			haltInbox();
+			try {
+				await api('/api/invitations/accept', 'POST', { id });
+			} catch (e) {
+				haltInbox(false);
+				throw e;
+			}
 			location.reload();
 		});
 	const legal = (path: string) => openExternal(`${url.replace(/\/+$/, '')}${path}`);
@@ -161,7 +170,13 @@
 	// The server switches the session to the invited company: reload like a company switch.
 	const acceptInvite = () =>
 		run(async () => {
-			await acceptInvitation(inviteToken);
+			haltInbox();
+			try {
+				await acceptInvitation(inviteToken);
+			} catch (e) {
+				haltInbox(false);
+				throw e;
+			}
 			location.reload();
 		});
 
@@ -202,11 +217,9 @@
 		}
 	};
 
-	async function importLocal(target: { id: number; name: string }, auto: boolean) {
+	async function importLocal(target: { id: number; name: string }) {
 		const doc = await readLocalImport();
 		const c = countsOf(doc);
-		const { vat_taxes, ...data } = c; // VAT rates are seeded locally, they alone are no data
-		if (auto && !Object.values(data).some(Boolean)) return;
 		const text = tp('cloudSettings.importConfirm', {
 			name: target.name,
 			customers: c.customers,
@@ -218,7 +231,7 @@
 			vat: c.vat_taxes,
 			skipped: skipped().join('\n- ')
 		});
-		if (!auto && !confirm(text)) return;
+		if (!confirm(text)) return;
 		try {
 			const r = await pushImport(doc);
 			await pushOrganization();
@@ -234,15 +247,13 @@
 			await transferReceipts().catch((e) => (error = message(e))); // the import itself went through
 		} catch (e) {
 			const filled = e instanceof CloudError && e.code === 'company_not_empty';
-			// Auto: a failure must not block loading /me; the button stays for a retry.
-			if (auto && !filled) return void (error = message(e));
 			if (!filled) throw e;
-			if (!auto) error = message(e);
+			error = message(e);
 		}
 		markImported(target.id);
 	}
 
-	const transfer = (target: { id: number; name: string }) => run(() => importLocal(target, false));
+	const transfer = (target: { id: number; name: string }) => run(() => importLocal(target));
 
 	// Receipt files after the import; repeatable, it only fills cloud rows without a receipt.
 	let progress = $state<ReceiptProgress | null>(null);

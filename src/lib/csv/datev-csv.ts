@@ -117,12 +117,18 @@ function centsToDe(cents: number): string {
 }
 
 function quote(s: string): string {
-  return `"${s.replaceAll('"', "'")}"`;
+  return `"${s.replace(/[\r\n\0]+/g, " ").replaceAll('"', "'")}"`;
+}
+
+function safeText(s: string, max: number): string {
+  const flat = s.replace(/[\r\n\t\0]+/g, " ");
+  return quote((/^[=+\-@]/.test(flat) ? `'${flat}` : flat).slice(0, max));
 }
 
 /** Belegfeld 1 allows only digits, letters and $ % & * + - / per spec. */
 function sanitizeDocumentNumber(s: string): string {
-  return s.replace(/[^A-Za-z0-9$%&*+\-/]/g, "").slice(0, 36);
+  const clean = s.replace(/[^A-Za-z0-9$%&*+\-/]/g, "");
+  return (/^[+\-]/.test(clean) ? `'${clean}` : clean).slice(0, 36);
 }
 
 function pad(n: number, width: number): string {
@@ -225,7 +231,7 @@ function buildBankLine(
     quote(sanitizeDocumentNumber(b.documentNumber)),
     "",
     "",
-    quote(b.text.slice(0, 60)),
+    safeText(b.text, 60),
   ].join(";");
 }
 
@@ -257,7 +263,7 @@ function buildBookingLine(
     quote(sanitizeDocumentNumber(b.documentNumber)), // 11 Belegfeld 1
     "", // 12 Belegfeld 2
     "", // 13 Skonto
-    quote(b.text.slice(0, 60)), // 14 Buchungstext
+    safeText(b.text, 60), // 14 Buchungstext
   ];
   return fields.join(";");
 }

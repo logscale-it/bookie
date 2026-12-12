@@ -121,6 +121,9 @@ fn build_agent() -> ureq::Agent {
         // Non-2xx responses come back as plain responses so status
         // mapping stays in one place (`send`).
         .http_status_as_error(false)
+        // Never follow redirects: prevents TLS downgrade to http:// and SSRF
+        // against internal/loopback/metadata endpoints.
+        .max_redirects(0)
         .timeout_connect(Some(Duration::from_secs(10)))
         // Bounds a hung transfer; large backups stay comfortably inside.
         .timeout_global(Some(Duration::from_secs(600)))

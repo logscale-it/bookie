@@ -1327,10 +1327,47 @@ fn validate_restore_bytes(bytes: &[u8]) -> Result<(), String> {
 /// Restore the live DB from a user-chosen file on disk. Path-based: the file
 /// never crosses the IPC boundary (the previous shape received the whole DB
 /// as a JSON number array). Validation reads only the 16-byte header; the
+/// Neutralizes auto-backup/S3 flags and out-of-directory receipt paths on a staged
+/// restore database before it is swapped into place.
+fn sanitize_restored_db(tmp_db: &Path, allowed_receipts_dir: Option<&Path>) {
+    if let Ok(conn) = rusqlite::Connection::open(tmp_db) {
+        let _ = conn.execute(
+            "UPDATE settings_s3 SET enabled = 0, auto_backup_enabled = 0",
+            [],
+        );
+        if let Some(dir) = allowed_receipts_dir {
+            if let Ok(canon_dir) = fs::canonicalize(dir) {
+                let mut rows: Vec<(i64, String)> = Vec::new();
+                if let Ok(mut stmt) = conn.prepare(
+                    "SELECT id, local_path FROM incoming_invoices WHERE local_path IS NOT NULL AND local_path <> ''",
+                ) {
+                    if let Ok(iter) = stmt.query_map([], |r| Ok((r.get::<_, i64>(0)?, r.get::<_, String>(1)?))) {
+                        for item in iter.flatten() {
+                            rows.push(item);
+                        }
+                    }
+                }
+                for (id, p) in rows {
+                    let ok = fs::canonicalize(&p)
+                        .map(|cp| cp.starts_with(&canon_dir))
+                        .unwrap_or(false);
+                    if !ok {
+                        let _ = conn.execute(
+                            "UPDATE incoming_invoices SET local_path = NULL WHERE id = ?1",
+                            rusqlite::params![id],
+                        );
+                    }
+                }
+            }
+        }
+    }
+}
+
 /// copy goes through the same tmp-file + atomic-rename + parent-fsync flow as
 /// the S3 restore.
 #[tauri::command]
 async fn restore_database(app: AppHandle, source_path: String) -> Result<(), ClankbookError> {
+    let _ = quiesce_db_pool(&app, DB_URL).await;
     run_blocking(move || {
         use std::io::Read;
 
@@ -1353,6 +1390,11 @@ async fn restore_database(app: AppHandle, source_path: String) -> Result<(), Cla
         })?;
 
         let db_file = db_path(&app)?;
+        let receipts_dir = app
+            .path()
+            .app_data_dir()
+            .ok()
+            .map(|d| d.join("incoming_invoices"));
 
         // Create automatic backup of current DB before overwriting
         let backup_file = db_file.with_extension("db.pre-restore-backup");
@@ -1368,8 +1410,8 @@ async fn restore_database(app: AppHandle, source_path: String) -> Result<(), Cla
             let _ = fs::remove_file(&shm_file);
         }
 
-        // Copy into a tmp sibling, then atomically rename into place — a crash
-        // mid-copy can no longer leave a half-written live DB.
+        // Copy into a tmp sibling, neutralize S3 auto-backup / untrusted local_paths,
+        // then atomically rename into place.
         let tmp_file = restore_tmp_path(&db_file);
         fs::copy(&source_path, &tmp_file).map_err(|err| {
             error!("Failed to stage restore copy: {err}");
@@ -1377,6 +1419,7 @@ async fn restore_database(app: AppHandle, source_path: String) -> Result<(), Cla
                 message: format!("Failed to stage restore copy: {err}"),
             }
         })?;
+        sanitize_restored_db(&tmp_file, receipts_dir.as_deref());
         atomic_swap_into_place(&tmp_file, &db_file).map_err(|err| {
             let _ = remove_if_exists(&tmp_file);
             error!("Failed to restore backup: {err}");
@@ -1704,6 +1747,32 @@ impl S3Config {
             })?;
             Some(ep.to_string())
         };
+        let valid_bucket = (3..=63).contains(&self.bucket_name.len())
+            && !self.bucket_name.contains("..")
+            && self
+                .bucket_name
+                .bytes()
+                .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-' || b == b'.')
+            && self
+                .bucket_name
+                .bytes()
+                .next()
+                .is_some_and(|b| b.is_ascii_alphanumeric())
+            && self
+                .bucket_name
+                .bytes()
+                .last()
+                .is_some_and(|b| b.is_ascii_alphanumeric());
+        let valid_region = !self.region.is_empty()
+            && self.region.len() <= 64
+            && self
+                .region
+                .bytes()
+                .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-');
+        if !valid_bucket || !valid_region {
+            error!("S3 bucket or region validation failed");
+            return Err(ClankbookError::S3EndpointInvalid);
+        }
 
         Ok(S3Client::new(
             endpoint,
@@ -1821,6 +1890,18 @@ fn jitter_full(base_ms: u64) -> u64 {
 fn validate_endpoint(url: &str) -> Result<(), String> {
     let parsed = url::Url::parse(url)
         .map_err(|_| format!("Invalid URL: '{}' does not parse as a valid URL", url))?;
+    if !parsed.username().is_empty() || parsed.password().is_some() {
+        return Err("Endpoint URL must not contain credentials".into());
+    }
+    if parsed.query().is_some() || parsed.fragment().is_some() {
+        return Err("Endpoint URL must not contain query or fragment".into());
+    }
+    if !parsed.path().is_empty() && parsed.path() != "/" {
+        return Err(format!(
+            "Endpoint URL must not contain a path; got '{}'",
+            parsed.path()
+        ));
+    }
 
     match parsed.scheme() {
         "https" => Ok(()),
@@ -2208,10 +2289,34 @@ fn receipt_error(e: impl std::fmt::Display) -> ClankbookError {
     ClankbookError::S3Unreachable
 }
 
+/// Confines local receipt file reads strictly to `<app_data_dir>/incoming_invoices`
+/// so a tampered SQLite backup cannot exfiltrate arbitrary local OS files.
+fn confined_receipt_path(app: &AppHandle, raw_path: &str) -> Result<PathBuf, ClankbookError> {
+    let base = app
+        .path()
+        .app_data_dir()
+        .map_err(|e| ClankbookError::IoError {
+            message: format!("Failed to resolve app data dir: {e}"),
+        })?
+        .join("incoming_invoices");
+    let canon_base = fs::canonicalize(&base).map_err(|e| ClankbookError::IoError {
+        message: format!("Receipts directory not accessible: {e}"),
+    })?;
+    let canon_file = fs::canonicalize(raw_path).map_err(|e| ClankbookError::IoError {
+        message: format!("Failed to resolve receipt path: {e}"),
+    })?;
+    if !canon_file.starts_with(&canon_base) {
+        return Err(ClankbookError::IoError {
+            message: "Receipt path is outside the application receipts directory".into(),
+        });
+    }
+    Ok(canon_file)
+}
+
 /// Size of a local receipt, so the cloud upload can be presigned and the
 /// transfer budgeted before any byte is read.
 #[tauri::command]
-async fn receipt_size(source: ReceiptSource) -> Result<u64, ClankbookError> {
+async fn receipt_size(app: AppHandle, source: ReceiptSource) -> Result<u64, ClankbookError> {
     run_blocking(move || match source {
         ReceiptSource::S3 { config, key } => {
             let client = config.build_client()?;
@@ -2219,7 +2324,8 @@ async fn receipt_size(source: ReceiptSource) -> Result<u64, ClankbookError> {
                 .map_err(receipt_error)
         }
         ReceiptSource::File { path } => {
-            fs::metadata(&path)
+            let safe_path = confined_receipt_path(&app, &path)?;
+            fs::metadata(&safe_path)
                 .map(|m| m.len())
                 .map_err(|e| ClankbookError::IoError {
                     message: format!("Failed to read file: {e}"),
@@ -2235,6 +2341,7 @@ async fn receipt_size(source: ReceiptSource) -> Result<u64, ClankbookError> {
 /// crosses the IPC boundary.
 #[tauri::command]
 async fn copy_receipt(
+    app: AppHandle,
     source: ReceiptSource,
     size: u64,
     url: String,
@@ -2250,15 +2357,18 @@ async fn copy_receipt(
             )
             .map_err(receipt_error)
         }
-        ReceiptSource::File { path } => with_retry(
-            || {
-                let mut file = fs::File::open(&path)
-                    .map_err(|e| s3::S3Error::Transport(format!("open: {e}")))?;
-                S3Client::put_presigned_stream(&url, &mut file, size, &content_type)
-            },
-            RetryPolicy::s3_default(),
-        )
-        .map_err(receipt_error),
+        ReceiptSource::File { path } => {
+            let safe_path = confined_receipt_path(&app, &path)?;
+            with_retry(
+                || {
+                    let mut file = fs::File::open(&safe_path)
+                        .map_err(|e| s3::S3Error::Transport(format!("open: {e}")))?;
+                    S3Client::put_presigned_stream(&url, &mut file, size, &content_type)
+                },
+                RetryPolicy::s3_default(),
+            )
+            .map_err(receipt_error)
+        }
     })
     .await
 }
@@ -2608,7 +2718,15 @@ async fn restore_db_backup(
     }
 
     // Steps 6-9 are pure file I/O; run them on the blocking pool.
+    let receipts_dir = app
+        .path()
+        .app_data_dir()
+        .ok()
+        .map(|d| d.join("incoming_invoices"));
     run_blocking(move || {
+        // Neutralize S3 auto-backup flags and out-of-directory receipt paths on the staged backup
+        // so restoring an older or tampered backup cannot silently exfiltrate data to an old endpoint.
+        sanitize_restored_db(&tmp_file, receipts_dir.as_deref());
         // 6. Save a snapshot of the live DB so the user can recover if step 8/9
         // fails partway. This is best-effort; failure to copy is logged but does
         // not abort the restore.
@@ -2983,10 +3101,13 @@ async fn ai_complete(args: AiCompleteArgs) -> Result<String, ClankbookError> {
     .await
 }
 
-/// The keyring key; every provider but Ollama needs one.
+/// The keyring key; Ollama never uses or receives the stored cloud API key.
 fn ai_key_for(provider: &str) -> Result<Option<String>, ClankbookError> {
+    if provider == "ollama" {
+        return Ok(None);
+    }
     let key = ai_key()?;
-    if key.is_none() && provider != "ollama" {
+    if key.is_none() {
         return Err(ai_error("Kein KI-API-Key hinterlegt (Einstellungen → KI)."));
     }
     Ok(key)
@@ -2994,8 +3115,10 @@ fn ai_key_for(provider: &str) -> Result<Option<String>, ClankbookError> {
 
 /// Posts one provider request and returns the answer text (blocking; call inside `run_blocking`).
 fn ai_send(provider: &str, req: ai::AiRequest) -> Result<String, ClankbookError> {
+    ai::validate_base_url(&req.url).map_err(ai_error)?;
     let agent: ureq::Agent = ureq::Agent::config_builder()
         .http_status_as_error(false)
+        .max_redirects(0)
         .timeout_connect(Some(Duration::from_secs(10)))
         .timeout_global(Some(Duration::from_secs(120)))
         .build()

@@ -438,3 +438,21 @@ export async function saveS3Settings(data: UpsertS3Settings): Promise<void> {
     ],
   );
 }
+
+/** Updates only the auto-backup status columns without touching S3 endpoint, enabled flag, or keyring credentials. */
+export async function updateAutoBackupStatus(
+  at: string,
+  status: "success" | "failure",
+  error: string | null,
+): Promise<void> {
+  const db = await getDb();
+  await db.execute(
+    `UPDATE settings_s3
+        SET last_auto_backup_at = $1,
+            last_auto_backup_status = $2,
+            last_auto_backup_error = $3,
+            updated_at = CURRENT_TIMESTAMP
+      WHERE id = 1`,
+    [at, status, error],
+  );
+}
