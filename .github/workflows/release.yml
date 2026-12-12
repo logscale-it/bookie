@@ -58,6 +58,7 @@ jobs:
           }
           # Run release-check.sh from the trusted workflow ref against the tag commit's version files.
           tmp="$(mktemp -d)"
+          git init -q "$tmp"
           git archive "$commit_sha" package.json src-tauri/Cargo.toml src-tauri/tauri.conf.json | tar -x -C "$tmp"
           checker="$(pwd)/scripts/release-check.sh"
           (cd "$tmp" && "$checker" versions "$TAG")
